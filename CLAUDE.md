@@ -47,14 +47,38 @@ my-openclaw/
 
 ## Development Workflow (Superpowers)
 
-This project uses Superpowers for development. All new features and bug fixes must follow this workflow:
+This project uses Superpowers for development. All new features and bug fixes must follow this workflow.
 
-1. **brainstorming** - Before any implementation, discuss design with user
-2. **writing-plans** - Create implementation plan with specific tasks
-3. **test-driven-development** - Write tests first, then implement
-4. **systematic-debugging** - For fixing issues
-5. **using-git-worktrees** - For feature branches
-6. **finishing-a-development-branch** - For merging/finishing work
+### Skills Library
+
+**Testing**
+- test-driven-development - RED-GREEN-REFACTOR cycle (includes testing anti-patterns reference)
+
+**Debugging**
+- systematic-debugging - 4-phase root cause process (includes root-cause-tracing, defense-in-depth, condition-based-waiting techniques)
+- verification-before-completion - Ensure it's actually fixed
+
+**Collaboration**
+- brainstorming - Socratic design refinement
+- writing-plans - Detailed implementation plans
+- executing-plans - Batch execution with checkpoints
+- dispatching-parallel-agents - Concurrent subagent workflows
+- requesting-code-review - Pre-review checklist
+- receiving-code-review - Responding to feedback
+- using-git-worktrees - Parallel development branches
+- finishing-a-development-branch - Merge/PR decision workflow
+- subagent-driven-development - Fast iteration with two-stage review (spec compliance, then code quality)
+
+**Meta**
+- writing-skills - Create new skills following best practices
+- using-superpowers - Introduction to the skills system
+
+### Superpowers Philosophy
+
+- **Test-Driven Development** - Write tests first, always
+- **Systematic over ad-hoc** - Process over guessing
+- **Complexity reduction** - Simplicity as primary goal
+- **Evidence over claims** - Verify before declaring success
 
 ### Using Superpowers Commands
 
@@ -70,6 +94,7 @@ This project uses Superpowers for development. All new features and bug fixes mu
 - **One question at a time** - During design discussion, ask single focused questions
 - **YAGNI** - Remove unnecessary features from designs
 - **Incremental validation** - Get user approval after each design section
+- **RED-GREEN-REFACTOR** - Write failing test first, then make it pass, then improve
 
 ## API Endpoints
 
