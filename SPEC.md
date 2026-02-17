@@ -1,188 +1,122 @@
-# MyOpenClaw - Web Chat Application Specification
+# MyOpenClaw - 技术规格文档
 
-## 1. Project Overview
+## 1. 项目概述
 
-- **Project Name**: MyOpenClaw
-- **Project Type**: Web-based AI Chat Application
-- **Core Functionality**: A web-based chat interface that connects to Claude Code CLI (`claude -p`) for AI conversations, similar to OpenClaw and Cherry Studio
-- **Target Users**: Developers and users who want to interact with Claude Code through a modern web interface
+- **项目名称**: MyOpenClaw
+- **项目类型**: Web AI 聊天应用
+- **核心功能**: 通过网页界面使用 Claude Code CLI 进行 AI 对话
+- **目标用户**: 希望使用本地 Claude Code 进行对话的用户
 
-## 2. Technical Architecture
+## 2. 技术架构
 
-### Backend
-- **Runtime**: Node.js
-- **Framework**: Express.js (lightweight, easy to deploy)
-- **Key Integration**: Child process to invoke `claude -p` command
-- **Communication**: REST API for message handling, WebSocket for streaming responses
-
-### Frontend
-- **Technology**: Vanilla HTML/CSS/JavaScript (no heavy frameworks for simplicity)
-- **UI Library**: None (custom modern UI)
-- **Communication**: Fetch API for REST, WebSocket for real-time streaming
-
-## 3. UI/UX Specification
-
-### Layout Structure
-
-**Main Layout**
-- Full viewport height application
-- Sidebar (left): Conversation list and new chat button
-- Main content (right): Chat interface
-
-**Chat Interface**
-- Header: Model selector, settings
-- Messages area: Scrollable message list
-- Input area: Text input with send button
-
-### Visual Design
-
-**Color Palette**
-- Background (dark): `#1a1a2e`
-- Sidebar: `#16213e`
-- Primary accent: `#0f3460`
-- Secondary accent: `#e94560`
-- Text primary: `#eaeaea`
-- Text secondary: `#a0a0a0`
-- User message bubble: `#0f3460`
-- AI message bubble: `#1f2937`
-- Input background: `#0f0f23`
-- Border: `#2d2d44`
-
-**Typography**
-- Font family: `'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`
-- Heading sizes: 24px (h1), 20px (h2), 16px (h3)
-- Body text: 14px
-- Small text: 12px
-
-**Spacing System**
-- Base unit: 8px
-- Margins: 8px, 16px, 24px, 32px
-- Paddings: 8px, 12px, 16px, 24px
-- Border radius: 8px (buttons), 12px (cards), 16px (message bubbles)
-
-**Visual Effects**
-- Subtle shadows: `0 4px 6px rgba(0, 0, 0, 0.3)`
-- Smooth transitions: `all 0.2s ease`
-- Hover effects: Slight brightness increase
-
-### Components
-
-**Sidebar**
-- New chat button (prominent)
-- Conversation list items (hover effect)
-- Active conversation highlight
-- Delete conversation button
-
-**Chat Header**
-- Model indicator
-- Status indicator (connected/disconnected)
-- Clear conversation button
-
-**Message Bubbles**
-- User messages: Right-aligned, accent color background
-- AI messages: Left-aligned, dark background
-- Timestamp on hover
-- Markdown rendering support
-
-**Input Area**
-- Multiline textarea
-- Send button (icon)
-- Placeholder text
-- Auto-resize height
-
-## 4. Functionality Specification
-
-### Core Features
-
-1. **Conversation Management**
-   - Create new conversations
-   - List all conversations
-   - Delete conversations
-   - Auto-save conversations to localStorage
-
-2. **Chat Functionality**
-   - Send text messages
-   - Receive streaming responses from Claude
-   - Markdown rendering (basic: bold, italic, code blocks)
-   - Code syntax highlighting (basic)
-
-3. **Claude Integration**
-   - Invoke `claude -p` command with user message
-   - Stream response in real-time
-   - Handle conversation context
-   - Error handling and reconnection
-
-4. **Real-time Communication**
-   - WebSocket for bidirectional streaming
-   - Message status indicators
-   - Typing indicator
-
-### User Interactions
-
-1. Click "New Chat" → Creates new conversation, clears input
-2. Type message + Enter/Click Send → Sends to Claude, displays response
-3. Click conversation in sidebar → Loads that conversation
-4. Click delete → Removes conversation
-
-### Edge Cases
-
-- Empty message submission (prevent)
-- Claude command failure (show error, allow retry)
-- Long messages (handle scrolling)
-- Network/WebSocket disconnection (show status, attempt reconnect)
-
-## 5. API Specification
-
-### REST Endpoints
-
+### 2.1 系统架构
 ```
-GET  /api/conversations      - List all conversations
-POST /api/conversations      - Create new conversation
-GET  /api/conversations/:id  - Get specific conversation
-DELETE /api/conversations/:id - Delete conversation
-POST /api/chat               - Send message, get response
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   H5 前端       │ ──▶ │   Node.js       │ ──▶ │  Claude Code    │
+│  (浏览器)       │     │   后端服务      │     │  CLI            │
+└─────────────────┘     └─────────────────┘     └─────────────────┘
 ```
 
-### WebSocket Events
+### 2.2 技术栈
+- **前端**: HTML5 + CSS3 + Vanilla JavaScript (类似 Cherry Studio UI)
+- **后端**: Node.js + Express
+- **AI 引擎**: Claude Code CLI (`claude -c -p`)
+- **数据存储**: 本地文件系统 (JSON)
+- **用户认证**: Session-based
 
-```
-ws://localhost:3000/chat
-- send: { type: 'message', content: string, conversationId: string }
-- receive: { type: 'chunk', content: string }
-- receive: { type: 'done' }
-- receive: { type: 'error', message: string }
-```
-
-## 6. File Structure
-
+### 2.3 目录结构
 ```
 my-openclaw/
-├── package.json
 ├── server/
-│   ├── index.js          # Express server entry
-│   ├── claude.js         # Claude CLI integration
-│   ├── conversations.js  # Conversation storage
-│   └── websocket.js     # WebSocket handler
+│   ├── index.js          # 主服务器
+│   ├── routes/
+│   │   ├── auth.js      # 认证路由
+│   │   ├── chat.js      # 对话路由
+│   │   └── sessions.js  # 会话管理路由
+│   ├── services/
+│   │   ├── claude.js    # Claude Code CLI 集成
+│   │   └── auth.js      # 认证服务
+│   ├── middleware/
+│   │   └── auth.js      # 认证中间件
+│   └── data/
+│       ├── users.json   # 用户数据
+│       └── sessions/    # 会话数据
 ├── public/
-│   ├── index.html        # Main HTML
+│   ├── index.html       # 主页面
 │   ├── css/
-│   │   └── style.css    # Styles
+│   │   └── style.css    # 样式
 │   └── js/
-│       ├── app.js       # Main application
-│       ├── chat.js      # Chat functionality
-│       └── storage.js   # LocalStorage handling
-└── SPEC.md
+│       ├── app.js       # 主应用逻辑
+│       ├── api.js       # API 调用
+│       ├── chat.js      # 聊天组件
+│       └── ui.js        # UI 组件
+└── package.json
 ```
 
-## 7. Acceptance Criteria
+## 3. 功能规格
 
-1. ✅ Application loads without errors in browser
-2. ✅ Can create new conversation
-3. ✅ Can send message and receive response from Claude
-4. ✅ Streaming response displays in real-time
-5. ✅ Can switch between conversations
-6. ✅ Can delete conversations
-7. ✅ UI matches specified color scheme and typography
-8. ✅ Responsive layout (works on different screen sizes)
-9. ✅ WebSocket connection stable
-10. ✅ Error handling works gracefully
+### 3.1 用户认证
+- 注册功能 (用户名、密码)
+- 登录功能
+- Session 管理
+- 密码加密存储 (bcrypt)
+
+### 3.2 多会话管理
+- 创建新会话
+- 会话列表展示
+- 切换会话
+- 删除会话
+- 每个会话独立保存对话历史
+
+### 3.3 AI 对话
+- 发送消息给 Claude Code CLI
+- 流式接收响应 (Server-Sent Events)
+- 显示打字机效果
+- 支持 Markdown 渲染
+- 代码高亮
+
+### 3.4 文件/图片上传
+- 支持拖拽上传
+- 支持点击选择文件
+- 支持图片预览
+- 文件路径传递给 Claude Code
+
+### 3.5 本地历史记录
+- 所有会话保存到本地文件系统
+- 自动保存对话内容
+- 支持历史记录加载
+
+### 3.6 前端 UI (类似 Cherry Studio)
+- 左侧边栏：会话列表
+- 中间区域：聊天消息
+- 底部：输入框 + 发送按钮
+- 顶部：应用标题 + 用户信息
+
+## 4. API 设计
+
+### 4.1 认证 API
+- `POST /api/auth/register` - 注册
+- `POST /api/auth/login` - 登录
+- `POST /api/auth/logout` - 登出
+- `GET /api/auth/me` - 获取当前用户
+
+### 4.2 会话 API
+- `GET /api/sessions` - 获取所有会话
+- `POST /api/sessions` - 创建新会话
+- `GET /api/sessions/:id` - 获取会话详情
+- `DELETE /api/sessions/:id` - 删除会话
+
+### 4.3 聊天 API
+- `POST /api/chat/message` - 发送消息
+- `GET /api/chat/stream` - SSE 流式响应
+
+## 5. 验收标准
+
+- [ ] 用户可以注册和登录
+- [ ] 登录后可以看到会话列表
+- [ ] 可以创建新会话
+- [ ] 可以在会话中发送消息
+- [ ] Claude Code CLI 返回的响应显示在界面中
+- [ ] 可以上传文件/图片
+- [ ] 对话历史自动保存
+- [ ] UI 类似 Cherry Studio
