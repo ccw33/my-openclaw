@@ -44,8 +44,21 @@ describe('ClaudeService', () => {
       expect(typeof claudeService.sendMessage).toBe('function');
     });
 
+    it('should accept userId, sessionId, message and attachments parameters', () => {
+      // Test that the function can be called with expected parameters (won't actually execute)
+      const fn = claudeService.sendMessage;
+      expect(fn.length).toBeGreaterThanOrEqual(3); // Function should accept at least 3 required params
+    });
+  });
+
+  describe('sendMessageStream', () => {
     it('should exist as a function for streaming', () => {
       expect(typeof claudeService.sendMessageStream).toBe('function');
+    });
+
+    it('should accept userId, sessionId, message and attachments parameters', () => {
+      const fn = claudeService.sendMessageStream;
+      expect(fn.length).toBeGreaterThanOrEqual(3);
     });
   });
 });
