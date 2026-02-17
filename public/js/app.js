@@ -1,401 +1,199 @@
-// MyOpenClaw - Frontend Application
+// Main App
+const App = {
+    currentUser: null,
+    currentSessionId: null,
+    isLoginMode: true,
 
-class ChatApp {
-  constructor() {
-    this.conversations = [];
-    this.currentConversation = null;
-    this.ws = null;
-    this.isConnected = false;
-    this.isTyping = false;
+    async init() {
+        UI.init();
+        this.bindEvents();
+        await this.checkAuth();
+    },
 
-    this.init();
-  }
+    bindEvents() {
+        // Auth form
+        UI.elements.authForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.handleAuth();
+        });
 
-  async init() {
-    this.bindEvents();
-    this.connectWebSocket();
-    await this.loadConversations();
-  }
+        UI.elements.authToggle.addEventListener('click', (e) => {
+            e.preventDefault();
+            this.isLoginMode = !this.isLoginMode;
+            UI.setAuthMode(this.isLoginMode);
+        });
 
-  bindEvents() {
-    // New Chat Button
-    document.getElementById('newChatBtn').addEventListener('click', () => {
-      this.createNewConversation();
-    });
+        // New chat
+        UI.elements.newChatBtn.addEventListener('click', () => {
+            this.createNewSession();
+        });
 
-    // Clear Chat Button
-    document.getElementById('clearChatBtn').addEventListener('click', () => {
-      this.clearCurrentChat();
-    });
+        // Send message
+        UI.elements.sendBtn.addEventListener('click', () => {
+            this.handleSend();
+        });
 
-    // Message Input
-    const messageInput = document.getElementById('messageInput');
-    messageInput.addEventListener('input', () => {
-      this.autoResizeTextarea(messageInput);
-    });
+        UI.elements.messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                this.handleSend();
+            }
+        });
 
-    messageInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        this.sendMessage();
-      }
-    });
+        // Auto-resize textarea
+        UI.elements.messageInput.addEventListener('input', () => {
+            UI.elements.messageInput.style.height = 'auto';
+            UI.elements.messageInput.style.height = Math.min(UI.elements.messageInput.scrollHeight, 200) + 'px';
+        });
 
-    // Send Button
-    document.getElementById('sendBtn').addEventListener('click', () => {
-      this.sendMessage();
-    });
-  }
+        // File upload
+        UI.elements.fileUpload.addEventListener('change', (e) => {
+            for (const file of e.target.files) {
+                Chat.addAttachment(file);
+            }
+            e.target.value = ''; // Reset
+        });
 
-  autoResizeTextarea(textarea) {
-    textarea.style.height = 'auto';
-    textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
-  }
+        // Logout
+        UI.elements.logoutBtn.addEventListener('click', () => {
+            this.logout();
+        });
 
-  connectWebSocket() {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    this.ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+        // Delete session
+        UI.elements.deleteSessionBtn.addEventListener('click', () => {
+            if (this.currentSessionId && confirm('确定要删除这个会话吗？')) {
+                this.deleteCurrentSession();
+            }
+        });
+    },
 
-    this.ws.onopen = () => {
-      console.log('WebSocket connected');
-      this.isConnected = true;
-      this.updateConnectionStatus();
-    };
+    async checkAuth() {
+        try {
+            const user = await API.getMe();
+            this.currentUser = user;
+            UI.elements.currentUsername.textContent = user.username;
+            UI.hideAuthModal();
+            await this.loadSessions();
+        } catch (error) {
+            UI.showAuthModal();
+        }
+    },
 
-    this.ws.onmessage = (event) => {
-      this.handleWebSocketMessage(JSON.parse(event.data));
-    };
+    async handleAuth() {
+        const username = UI.elements.usernameInput.value.trim();
+        const password = UI.elements.passwordInput.value;
 
-    this.ws.onclose = () => {
-      console.log('WebSocket disconnected');
-      this.isConnected = false;
-      this.updateConnectionStatus();
-      // Reconnect after 3 seconds
-      setTimeout(() => this.connectWebSocket(), 3000);
-    };
+        if (!username || !password) {
+            alert('请输入用户名和密码');
+            return;
+        }
 
-    this.ws.onerror = (error) => {
-      console.error('WebSocket error:', error);
-    };
-  }
+        try {
+            let result;
+            if (this.isLoginMode) {
+                result = await API.login(username, password);
+            } else {
+                result = await API.register(username, password);
+            }
 
-  updateConnectionStatus() {
-    const statusDot = document.querySelector('.status-dot');
-    if (statusDot) {
-      statusDot.style.backgroundColor = this.isConnected ? 'var(--success)' : 'var(--error)';
+            if (result.error) {
+                alert(result.error);
+                return;
+            }
+
+            this.currentUser = result.user;
+            UI.elements.currentUsername.textContent = result.user.username;
+            UI.hideAuthModal();
+            UI.elements.usernameInput.value = '';
+            UI.elements.passwordInput.value = '';
+            await this.loadSessions();
+
+        } catch (error) {
+            alert('操作失败，请重试');
+        }
+    },
+
+    async logout() {
+        try {
+            await API.logout();
+            this.currentUser = null;
+            this.currentSessionId = null;
+            UI.showAuthModal();
+            UI.clearMessages();
+            UI.elements.sessionsList.innerHTML = '';
+        } catch (error) {
+            console.error('Logout error:', error);
+        }
+    },
+
+    async loadSessions() {
+        try {
+            const sessions = await API.getSessions();
+            UI.renderSessions(sessions);
+        } catch (error) {
+            console.error('Load sessions error:', error);
+        }
+    },
+
+    async createNewSession() {
+        try {
+            const session = await API.createSession();
+            this.currentSessionId = session.id;
+            UI.updateActiveSession(session.id);
+            UI.clearMessages();
+            UI.elements.chatTitle.textContent = session.title;
+            await this.loadSessions();
+        } catch (error) {
+            console.error('Create session error:', error);
+        }
+    },
+
+    async loadSession(sessionId) {
+        try {
+            const session = await API.getSession(sessionId);
+            this.currentSessionId = session.id;
+            UI.updateActiveSession(sessionId);
+            UI.elements.chatTitle.textContent = session.title;
+
+            // Render messages
+            UI.clearMessages();
+            if (session.messages && session.messages.length > 0) {
+                for (const msg of session.messages) {
+                    UI.renderMessage(msg);
+                }
+            }
+        } catch (error) {
+            console.error('Load session error:', error);
+        }
+    },
+
+    async deleteCurrentSession() {
+        if (!this.currentSessionId) return;
+
+        try {
+            await API.deleteSession(this.currentSessionId);
+            this.currentSessionId = null;
+            UI.clearMessages();
+            UI.elements.chatTitle.textContent = '新对话';
+            await this.loadSessions();
+        } catch (error) {
+            console.error('Delete session error:', error);
+        }
+    },
+
+    handleSend() {
+        const message = UI.elements.messageInput.value.trim();
+        if (!message) return;
+
+        Chat.send(message);
+    },
+
+    removeAttachment(index) {
+        Chat.removeAttachment(index);
     }
-  }
+};
 
-  handleWebSocketMessage(data) {
-    switch (data.type) {
-      case 'conversation_created':
-        this.currentConversation = data.conversation;
-        this.loadConversation(data.conversation.id);
-        break;
-
-      case 'chunk':
-        this.appendToLastMessage(data.content);
-        break;
-
-      case 'done':
-        this.isTyping = false;
-        this.removeTypingIndicator();
-        break;
-
-      case 'error':
-        this.isTyping = false;
-        this.removeTypingIndicator();
-        this.showError(data.message);
-        break;
-    }
-  }
-
-  async loadConversations() {
-    try {
-      const response = await fetch('/api/conversations');
-      this.conversations = await response.json();
-      this.renderConversationsList();
-    } catch (error) {
-      console.error('Failed to load conversations:', error);
-    }
-  }
-
-  async createNewConversation() {
-    try {
-      const response = await fetch('/api/conversations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const conversation = await response.json();
-
-      this.conversations.unshift(conversation);
-      this.currentConversation = conversation;
-      this.renderConversationsList();
-      this.clearMessages();
-    } catch (error) {
-      console.error('Failed to create conversation:', error);
-    }
-  }
-
-  async loadConversation(id) {
-    try {
-      const response = await fetch(`/api/conversations/${id}`);
-      const conversation = await response.json();
-
-      this.currentConversation = conversation;
-      this.renderConversationsList();
-      this.renderMessages(conversation.messages);
-    } catch (error) {
-      console.error('Failed to load conversation:', error);
-    }
-  }
-
-  async deleteConversation(id, event) {
-    event.stopPropagation();
-
-    try {
-      await fetch(`/api/conversations/${id}`, {
-        method: 'DELETE'
-      });
-
-      this.conversations = this.conversations.filter(c => c.id !== id);
-
-      if (this.currentConversation?.id === id) {
-        this.currentConversation = null;
-        this.clearMessages();
-      }
-
-      this.renderConversationsList();
-    } catch (error) {
-      console.error('Failed to delete conversation:', error);
-    }
-  }
-
-  renderConversationsList() {
-    const list = document.getElementById('conversationsList');
-
-    if (this.conversations.length === 0) {
-      list.innerHTML = '<div class="empty-conversations">No conversations yet</div>';
-      return;
-    }
-
-    list.innerHTML = this.conversations.map(conv => `
-      <div class="conversation-item ${this.currentConversation?.id === conv.id ? 'active' : ''}"
-           data-id="${conv.id}">
-        <span class="conversation-title">${this.escapeHtml(conv.title)}</span>
-        <button class="conversation-delete" data-id="${conv.id}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-          </svg>
-        </button>
-      </div>
-    `).join('');
-
-    // Bind click events
-    list.querySelectorAll('.conversation-item').forEach(item => {
-      item.addEventListener('click', () => {
-        this.loadConversation(item.dataset.id);
-      });
-    });
-
-    list.querySelectorAll('.conversation-delete').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        this.deleteConversation(btn.dataset.id, e);
-      });
-    });
-  }
-
-  clearMessages() {
-    const container = document.getElementById('messagesContainer');
-    container.innerHTML = `
-      <div class="welcome-message" id="welcomeMessage">
-        <div class="welcome-icon">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-          </svg>
-        </div>
-        <h2>Welcome to MyOpenClaw</h2>
-        <p>Start a conversation with Claude Code</p>
-      </div>
-    `;
-  }
-
-  renderMessages(messages) {
-    const container = document.getElementById('messagesContainer');
-    container.innerHTML = '';
-
-    messages.forEach(msg => {
-      this.appendMessage(msg.role, msg.content);
-    });
-
-    this.scrollToBottom();
-  }
-
-  appendMessage(role, content) {
-    const container = document.getElementById('messagesContainer');
-    const welcomeMessage = document.getElementById('welcomeMessage');
-    if (welcomeMessage) {
-      welcomeMessage.remove();
-    }
-
-    const messageDiv = document.createElement('div');
-    messageDiv.className = `message ${role}`;
-
-    const avatarSvg = role === 'user'
-      ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>'
-      : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10H12V2z"></path><path d="M12 2a10 10 0 0 1 10 10h-10V2z"></path></svg>';
-
-    messageDiv.innerHTML = `
-      <div class="message-avatar">${avatarSvg}</div>
-      <div class="message-content">${this.formatMessage(content)}</div>
-    `;
-
-    container.appendChild(messageDiv);
-    this.scrollToBottom();
-  }
-
-  appendToLastMessage(content) {
-    const container = document.getElementById('messagesContainer');
-    const lastMessage = container.querySelector('.message.assistant:last-child');
-
-    if (lastMessage) {
-      const contentDiv = lastMessage.querySelector('.message-content');
-      contentDiv.innerHTML += this.escapeHtml(content);
-      this.scrollToBottom();
-    }
-  }
-
-  formatMessage(content) {
-    // Escape HTML first
-    let formatted = this.escapeHtml(content);
-
-    // Format code blocks
-    formatted = formatted.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
-
-    // Format inline code
-    formatted = formatted.replace(/`([^`]+)`/g, '<code>$1</code>');
-
-    // Format bold
-    formatted = formatted.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-
-    // Format italic
-    formatted = formatted.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-
-    // Format line breaks
-    formatted = formatted.replace(/\n/g, '<br>');
-
-    return formatted;
-  }
-
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  scrollToBottom() {
-    const container = document.getElementById('messagesContainer');
-    container.scrollTop = container.scrollHeight;
-  }
-
-  showTypingIndicator() {
-    const container = document.getElementById('messagesContainer');
-    const welcomeMessage = document.getElementById('welcomeMessage');
-    if (welcomeMessage) {
-      welcomeMessage.remove();
-    }
-
-    const indicator = document.createElement('div');
-    indicator.className = 'message assistant';
-    indicator.id = 'typingIndicator';
-    indicator.innerHTML = `
-      <div class="message-avatar">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
-          <path d="M12 2a10 10 0 0 1 10 10h-10V2z"></path>
-        </svg>
-      </div>
-      <div class="typing-indicator">
-        <span class="typing-dot"></span>
-        <span class="typing-dot"></span>
-        <span class="typing-dot"></span>
-      </div>
-    `;
-
-    container.appendChild(indicator);
-    this.scrollToBottom();
-  }
-
-  removeTypingIndicator() {
-    const indicator = document.getElementById('typingIndicator');
-    if (indicator) {
-      indicator.remove();
-    }
-  }
-
-  showError(message) {
-    const container = document.getElementById('messagesContainer');
-    const errorDiv = document.createElement('div');
-    errorDiv.className = 'error-message';
-    errorDiv.textContent = `Error: ${message}`;
-    container.appendChild(errorDiv);
-    this.scrollToBottom();
-  }
-
-  async sendMessage() {
-    const input = document.getElementById('messageInput');
-    const message = input.value.trim();
-
-    if (!message || this.isTyping) return;
-
-    // Create new conversation if none exists
-    if (!this.currentConversation) {
-      await this.createNewConversation();
-    }
-
-    // Add user message to UI
-    this.appendMessage('user', message);
-    input.value = '';
-    this.autoResizeTextarea(input);
-
-    // Show typing indicator
-    this.isTyping = true;
-    this.showTypingIndicator();
-
-    // Send via WebSocket
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({
-        type: 'chat',
-        message: message,
-        conversationId: this.currentConversation?.id
-      }));
-    } else {
-      this.isTyping = false;
-      this.removeTypingIndicator();
-      this.showError('Connection lost. Please try again.');
-    }
-  }
-
-  async clearCurrentChat() {
-    if (!this.currentConversation) return;
-
-    try {
-      await fetch(`/api/conversations/${this.currentConversation.id}`, {
-        method: 'DELETE'
-      });
-
-      this.conversations = this.conversations.filter(c => c.id !== this.currentConversation.id);
-      this.currentConversation = null;
-      this.clearMessages();
-      this.renderConversationsList();
-    } catch (error) {
-      console.error('Failed to clear chat:', error);
-    }
-  }
-}
-
-// Initialize the app
+// Initialize app when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
-  window.chatApp = new ChatApp();
+    App.init();
 });

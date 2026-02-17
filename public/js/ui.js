@@ -1,0 +1,225 @@
+// UI module
+const UI = {
+    elements: {},
+
+    init() {
+        this.elements = {
+            authModal: document.getElementById('auth-modal'),
+            authForm: document.getElementById('auth-form'),
+            authTitle: document.getElementById('auth-title'),
+            authBtn: document.getElementById('auth-btn'),
+            authToggle: document.getElementById('toggle-auth'),
+            usernameInput: document.getElementById('username'),
+            passwordInput: document.getElementById('password'),
+            app: document.getElementById('app'),
+            sessionsList: document.getElementById('sessions-list'),
+            chatMessages: document.getElementById('chat-messages'),
+            messageInput: document.getElementById('message-input'),
+            sendBtn: document.getElementById('send-btn'),
+            newChatBtn: document.getElementById('new-chat-btn'),
+            logoutBtn: document.getElementById('logout-btn'),
+            chatTitle: document.getElementById('chat-title'),
+            currentUsername: document.getElementById('current-username'),
+            deleteSessionBtn: document.getElementById('delete-session-btn'),
+            fileUpload: document.getElementById('file-upload'),
+            attachmentsPreview: document.getElementById('attachments-preview')
+        };
+    },
+
+    showAuthModal() {
+        this.elements.authModal.style.display = 'flex';
+        this.elements.app.style.display = 'none';
+    },
+
+    hideAuthModal() {
+        this.elements.authModal.style.display = 'none';
+        this.elements.app.style.display = 'flex';
+    },
+
+    setAuthMode(isLogin) {
+        if (isLogin) {
+            this.elements.authTitle.textContent = '登录';
+            this.elements.authBtn.textContent = '登录';
+            this.elements.authToggle.innerHTML = '还没有账号？<a href="#" id="toggle-auth">注册</a>';
+        } else {
+            this.elements.authTitle.textContent = '注册';
+            this.elements.authBtn.textContent = '注册';
+            this.elements.authToggle.innerHTML = '已有账号？<a href="#" id="toggle-auth">登录</a>';
+        }
+    },
+
+    renderSessions(sessions) {
+        const list = this.elements.sessionsList;
+        list.innerHTML = '';
+
+        sessions.forEach(session => {
+            const item = document.createElement('div');
+            item.className = 'session-item';
+            item.dataset.id = session.id;
+
+            const title = document.createElement('span');
+            title.className = 'session-title';
+            title.textContent = session.title;
+
+            item.appendChild(title);
+
+            if (session.id === App.currentSessionId) {
+                item.classList.add('active');
+            }
+
+            item.addEventListener('click', () => App.loadSession(session.id));
+
+            list.appendChild(item);
+        });
+    },
+
+    updateActiveSession(sessionId) {
+        const items = this.elements.sessionsList.querySelectorAll('.session-item');
+        items.forEach(item => {
+            item.classList.remove('active');
+            if (item.dataset.id === sessionId) {
+                item.classList.add('active');
+            }
+        });
+    },
+
+    clearMessages() {
+        this.elements.chatMessages.innerHTML = `
+            <div class="welcome-message">
+                <h2>欢迎使用 MyOpenClaw</h2>
+                <p>开始一个新对话或从左侧选择一个会话</p>
+            </div>
+        `;
+    },
+
+    renderMessage(message) {
+        const container = this.elements.chatMessages;
+        const div = document.createElement('div');
+        div.className = `message ${message.role}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        avatar.textContent = message.role === 'user' ? '👤' : '🤖';
+
+        const content = document.createElement('div');
+        content.className = 'message-content';
+        content.innerHTML = this.formatMarkdown(message.content);
+
+        div.appendChild(avatar);
+        div.appendChild(content);
+        container.appendChild(div);
+
+        // Scroll to bottom
+        container.scrollTop = container.scrollHeight;
+    },
+
+    showTypingIndicator() {
+        const container = this.elements.chatMessages;
+        const indicator = document.createElement('div');
+        indicator.className = 'message assistant typing';
+        indicator.id = 'typing-indicator';
+
+        indicator.innerHTML = `
+            <div class="message-avatar">🤖</div>
+            <div class="typing-indicator">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        `;
+
+        container.appendChild(indicator);
+        container.scrollTop = container.scrollHeight;
+    },
+
+    hideTypingIndicator() {
+        const indicator = document.getElementById('typing-indicator');
+        if (indicator) {
+            indicator.remove();
+        }
+    },
+
+    updateLastMessage(content) {
+        const messages = this.elements.chatMessages.querySelectorAll('.message.assistant');
+        const lastMsg = messages[messages.length - 1];
+
+        if (lastMsg) {
+            const contentDiv = lastMsg.querySelector('.message-content');
+            contentDiv.innerHTML = this.formatMarkdown(content);
+        }
+    },
+
+    formatMarkdown(text) {
+        if (!text) return '';
+
+        // Escape HTML
+        text = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+        // Code blocks
+        text = text.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+
+        // Inline code
+        text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+        // Bold
+        text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+        // Italic
+        text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+        // Links
+        text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+
+        // Lists
+        text = text.replace(/^- (.+)$/gm, '<li>$1</li>');
+        text = text.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+
+        // Numbered lists
+        text = text.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+
+        // Paragraphs
+        text = text.replace(/\n\n/g, '</p><p>');
+        text = '<p>' + text + '</p>';
+
+        // Clean up empty paragraphs
+        text = text.replace(/<p><\/p>/g, '');
+        text = text.replace(/<p>(<pre|<ul|<ol)/g, '$1');
+        text = text.replace(/(<\/pre>|<\/ul>|<\/ol>)<\/p>/g, '$1');
+
+        return text;
+    },
+
+    setInputEnabled(enabled) {
+        this.elements.messageInput.disabled = !enabled;
+        this.elements.sendBtn.disabled = !enabled;
+        this.elements.fileUpload.disabled = !enabled;
+    },
+
+    clearInput() {
+        this.elements.messageInput.value = '';
+        this.elements.messageInput.style.height = 'auto';
+    },
+
+    renderAttachments(files) {
+        const preview = this.elements.attachmentsPreview;
+        preview.innerHTML = '';
+
+        files.forEach((file, index) => {
+            const item = document.createElement('div');
+            item.className = 'attachment-item';
+            item.innerHTML = `
+                <span>📎 ${file.name}</span>
+                <span class="remove" data-index="${index}">✕</span>
+            `;
+            preview.appendChild(item);
+        });
+
+        // Add remove handlers
+        preview.querySelectorAll('.remove').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const index = parseInt(e.target.dataset.index);
+                App.removeAttachment(index);
+            });
+        });
+    }
+};

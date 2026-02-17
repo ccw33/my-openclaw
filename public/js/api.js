@@ -1,0 +1,95 @@
+// API module
+const API = {
+    baseUrl: '/api',
+
+    // Auth
+    async register(username, password) {
+        const res = await fetch(`${this.baseUrl}/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        return res.json();
+    },
+
+    async login(username, password) {
+        const res = await fetch(`${this.baseUrl}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        return res.json();
+    },
+
+    async logout() {
+        const res = await fetch(`${this.baseUrl}/auth/logout`, {
+            method: 'POST'
+        });
+        return res.json();
+    },
+
+    async getMe() {
+        const res = await fetch(`${this.baseUrl}/auth/me`);
+        if (!res.ok) throw new Error('Not authenticated');
+        return res.json();
+    },
+
+    // Sessions
+    async getSessions() {
+        const res = await fetch(`${this.baseUrl}/sessions`);
+        return res.json();
+    },
+
+    async createSession() {
+        const res = await fetch(`${this.baseUrl}/sessions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        return res.json();
+    },
+
+    async getSession(id) {
+        const res = await fetch(`${this.baseUrl}/sessions/${id}`);
+        return res.json();
+    },
+
+    async deleteSession(id) {
+        const res = await fetch(`${this.baseUrl}/sessions/${id}`, {
+            method: 'DELETE'
+        });
+        return res.json();
+    },
+
+    // Chat
+    async sendMessage(sessionId, message, attachments = []) {
+        const formData = new FormData();
+        formData.append('sessionId', sessionId);
+        formData.append('message', message);
+
+        attachments.forEach(file => {
+            formData.append('attachments', file);
+        });
+
+        const res = await fetch(`${this.baseUrl}/chat/message`, {
+            method: 'POST',
+            body: formData
+        });
+        return res.json();
+    },
+
+    // Stream chat (SSE)
+    streamMessage(sessionId, message, attachments = []) {
+        const formData = new FormData();
+        formData.append('sessionId', sessionId);
+        formData.append('message', message);
+
+        attachments.forEach(file => {
+            formData.append('attachments', file);
+        });
+
+        return fetch(`${this.baseUrl}/chat/stream`, {
+            method: 'POST',
+            body: formData
+        });
+    }
+};

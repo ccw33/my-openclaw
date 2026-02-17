@@ -1,0 +1,112 @@
+// Chat module
+const Chat = {
+    attachments: [],
+
+    async send(message) {
+        if (!App.currentSessionId) {
+            await App.createNewSession();
+        }
+
+        const sessionId = App.currentSessionId;
+
+        // Add user message to UI immediately
+        UI.renderMessage({
+            role: 'user',
+            content: message
+        });
+
+        // Clear input and attachments
+        UI.clearInput();
+        this.attachments = [];
+        UI.renderAttachments([]);
+        UI.setInputEnabled(false);
+        UI.showTypingIndicator();
+
+        try {
+            // Send to API with streaming
+            const response = await API.streamMessage(sessionId, message, this.attachments);
+
+            if (!response.ok) {
+                throw new Error('Failed to send message');
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            let fullContent = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+
+                // Process complete SSE messages
+                const lines = buffer.split('\n');
+                buffer = lines.pop() || '';
+
+                for (const line of lines) {
+                    if (line.startsWith('data: ')) {
+                        try {
+                            const data = JSON.parse(line.slice(6));
+
+                            if (data.type === 'chunk') {
+                                fullContent += data.content;
+                                UI.hideTypingIndicator();
+
+                                // Update or create message
+                                const messages = UI.elements.chatMessages.querySelectorAll('.message.assistant');
+                                const lastMsg = messages[messages.length - 1];
+
+                                if (lastMsg) {
+                                    const contentDiv = lastMsg.querySelector('.message-content');
+                                    contentDiv.innerHTML = UI.formatMarkdown(fullContent);
+                                    UI.elements.chatMessages.scrollTop = UI.elements.chatMessages.scrollHeight;
+                                } else {
+                                    UI.renderMessage({
+                                        role: 'assistant',
+                                        content: fullContent
+                                    });
+                                }
+                            } else if (data.type === 'done') {
+                                UI.hideTypingIndicator();
+                                // Refresh sessions list
+                                App.loadSessions();
+                            } else if (data.type === 'error') {
+                                throw new Error(data.error);
+                            }
+                        } catch (e) {
+                            // Skip invalid JSON
+                        }
+                    }
+                }
+            }
+
+            // Final cleanup
+            UI.hideTypingIndicator();
+            UI.setInputEnabled(true);
+
+        } catch (error) {
+            console.error('Chat error:', error);
+            UI.hideTypingIndicator();
+            UI.setInputEnabled(true);
+
+            // Show error message
+            UI.renderMessage({
+                role: 'assistant',
+                content: `抱歉，发生错误：${error.message}`
+            });
+        }
+    },
+
+    addAttachment(file) {
+        this.attachments.push(file);
+        UI.renderAttachments(this.attachments);
+    },
+
+    removeAttachment(index) {
+        this.attachments.splice(index, 1);
+        UI.renderAttachments(this.attachments);
+    }
+};
