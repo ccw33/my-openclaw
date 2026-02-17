@@ -8,15 +8,24 @@ const testDataDir = path.join(__dirname, '../server/data');
 const testUsersFile = path.join(testDataDir, 'users.json');
 
 beforeEach(() => {
-  if (fs.existsSync(testUsersFile)) {
-    fs.copyFileSync(testUsersFile, testUsersFile + '.backup');
+  try {
+    if (fs.existsSync(testUsersFile)) {
+      fs.copyFileSync(testUsersFile, testUsersFile + '.backup');
+    }
+    fs.writeFileSync(testUsersFile, JSON.stringify([]));
+  } catch (err) {
+    console.error('Setup failed:', err);
   }
-  fs.writeFileSync(testUsersFile, JSON.stringify([]));
 });
 
 afterEach(() => {
-  if (fs.existsSync(testUsersFile + '.backup')) {
-    fs.copyFileSync(testUsersFile + '.backup', testUsersFile);
-    fs.unlinkSync(testUsersFile + '.backup');
+  try {
+    const backupFile = testUsersFile + '.backup';
+    if (fs.existsSync(backupFile)) {
+      fs.copyFileSync(backupFile, testUsersFile);
+      fs.unlinkSync(backupFile);
+    }
+  } catch (err) {
+    console.error('Teardown failed:', err);
   }
 });
