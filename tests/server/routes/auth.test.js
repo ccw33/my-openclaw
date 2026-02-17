@@ -1,5 +1,27 @@
 const request = require('supertest');
 const app = require('../testServer');
+const fs = require('fs');
+const path = require('path');
+
+const usersFile = path.join(__dirname, '../../../server/data/users.json');
+
+beforeEach(() => {
+  // Clean users file before each test
+  try {
+    if (fs.existsSync(usersFile)) {
+      fs.writeFileSync(usersFile, JSON.stringify([]));
+    }
+  } catch (err) {
+    console.error('Cleanup failed:', err);
+  }
+});
+
+// Helper function for registering users
+const registerUser = (username, password) => {
+  return request(app)
+    .post('/api/auth/register')
+    .send({ username, password });
+};
 
 describe('Auth Routes', () => {
   describe('POST /api/auth/register', () => {
