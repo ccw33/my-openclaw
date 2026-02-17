@@ -1,0 +1,36 @@
+const express = require('express');
+const session = require('express-session');
+const path = require('path');
+const authRoutes = require('../../server/routes/auth');
+const sessionsRoutes = require('../../server/routes/sessions');
+const chatRoutes = require('../../server/routes/chat');
+
+const app = express();
+
+// Middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, '../../public')));
+app.use('/uploads', express.static(path.join(__dirname, '../../uploads')));
+
+// Session configuration
+app.use(session({
+    secret: 'my-openclaw-secret-key-2024',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    }
+}));
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/sessions', sessionsRoutes);
+app.use('/api/chat', chatRoutes);
+
+// Serve frontend
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../../public/index.html'));
+});
+
+module.exports = app;
