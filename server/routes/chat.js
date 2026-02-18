@@ -80,6 +80,11 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
             ? path.join(__dirname, '../../sessions', userId, session.projectDir)
             : null;
 
+        // Verify project directory exists
+        if (projectDir && !fs.existsSync(projectDir)) {
+            return res.status(404).json({ error: '项目目录不存在' });
+        }
+
         // Get AI response
         const aiResponse = await claudeService.sendMessage(
             userId,
@@ -169,6 +174,13 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
         const projectDir = session.projectDir
             ? path.join(__dirname, '../../sessions', userId, session.projectDir)
             : null;
+
+        // Verify project directory exists
+        if (projectDir && !fs.existsSync(projectDir)) {
+            res.write(`data: ${JSON.stringify({ error: '项目目录不存在' })}\n\n`);
+            res.end();
+            return;
+        }
 
         // Get AI response with streaming
         const { stream, response } = claudeService.sendMessageStream(

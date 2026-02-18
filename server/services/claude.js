@@ -49,17 +49,28 @@ class ClaudeService {
 
     // Send message to Claude Code CLI
     async sendMessage(userId, sessionId, userMessage, attachments = [], projectDir = null, onChunk) {
-        const prompt = this.buildPrompt(userMessage, attachments);
-        const workingDir = projectDir || process.cwd();
+        const prompt = this.buildPrompt(userMessage, [], attachments);
 
-        console.log('[Claude] Running with cwd:', workingDir);
+        console.log('[Claude] Running with stdin');
+
+        // Determine working directory
+        const cwd = projectDir || process.cwd();
+
+        // Check if project directory exists
+        if (projectDir && !fs.existsSync(projectDir)) {
+            throw new Error('项目目录不存在');
+        }
 
         return new Promise((resolve, reject) => {
             let fullResponse = '';
             let errorOutput = '';
 
-            const claude = spawn(this.claudePath, ['--print'], {
-                cwd: workingDir,
+            const claude = spawn(this.claudePath, [
+                '--print',
+                '--dangerously-skip-permissions',
+                '--continue'
+            ], {
+                cwd: cwd,
                 env: { ...process.env }
             });
 
@@ -107,13 +118,24 @@ class ClaudeService {
 
     // Send message with SSE streaming
     sendMessageStream(userId, sessionId, userMessage, attachments = [], projectDir = null) {
-        const prompt = this.buildPrompt(userMessage, attachments);
-        const workingDir = projectDir || process.cwd();
+        const prompt = this.buildPrompt(userMessage, [], attachments);
 
-        console.log('[Claude] Streaming with cwd:', workingDir);
+        console.log('[Claude] Streaming with stdin');
 
-        const child = spawn(this.claudePath, ['--print'], {
-            cwd: workingDir,
+        // Determine working directory
+        const cwd = projectDir || process.cwd();
+
+        // Check if project directory exists
+        if (projectDir && !fs.existsSync(projectDir)) {
+            throw new Error('项目目录不存在');
+        }
+
+        const child = spawn(this.claudePath, [
+            '--print',
+            '--dangerously-skip-permissions',
+            '--continue'
+        ], {
+            cwd: cwd,
             env: { ...process.env }
         });
 
@@ -146,61 +168,6 @@ class ClaudeService {
                 child.on('error', reject);
             })
         };
-    }
-
-    // Get project directory for a session
-    getProjectDir(userId, projectDirName) {
-        return path.join(__dirname, '../../sessions', userId, projectDirName);
-    }
-
-    // Generate unique directory name to avoid conflicts
-    async generateUniqueDirName(userId, baseName) {
-        const baseDir = path.join(__dirname, '../../sessions', userId);
-        if (!fs.existsSync(baseDir)) {
-            fs.mkdirSync(baseDir, { recursive: true });
-        }
-        let dirName = baseName;
-        let counter = 0;
-
-        while (fs.existsSync(path.join(baseDir, dirName))) {
-            counter++;
-            dirName = `${baseName}-${counter}`;
-        }
-
-        return dirName;
-    }
-
-    // Summarize user intent from first message
-    async summarizeIntent(userMessage) {
-        const prompt = `用一句话总结以下用户请求的核心意图（不超过30个字符，直接返回总结，不要任何前缀或解释）：${userMessage}`;
-
-        return new Promise((resolve, reject) => {
-            let result = '';
-            const claude = spawn(this.claudePath, ['--print'], {
-                cwd: process.cwd(),
-                env: { ...process.env }
-            });
-
-            claude.stdin.write(prompt);
-            claude.stdin.end();
-
-            claude.stdout.on('data', (data) => {
-                result += data.toString();
-            });
-
-            claude.on('close', () => {
-                let name = result.trim().replace(/^["']|["']$/g, '').substring(0, 30);
-                name = name.replace(/[\\/:*?"<>|]/g, '');
-                resolve(name || '新对话');
-            });
-
-            claude.on('error', reject);
-
-            setTimeout(() => {
-                claude.kill();
-                resolve('新对话');
-            }, 30000);
-        });
     }
 }
 
