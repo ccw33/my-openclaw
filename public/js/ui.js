@@ -113,6 +113,29 @@ const UI = {
         container.scrollTop = container.scrollHeight;
     },
 
+    // Render placeholder message with ID for later update
+    renderPlaceholderMessage(role, id) {
+        const container = this.elements.chatMessages;
+        const div = document.createElement('div');
+        div.className = `message ${role}`;
+        div.id = id;
+
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        avatar.textContent = role === 'user' ? '👤' : '🤖';
+
+        const content = document.createElement('div');
+        content.className = 'message-content';
+        content.innerHTML = ''; // Empty initially
+
+        div.appendChild(avatar);
+        div.appendChild(content);
+        container.appendChild(div);
+
+        // Scroll to bottom
+        container.scrollTop = container.scrollHeight;
+    },
+
     showTypingIndicator() {
         const container = this.elements.chatMessages;
         const indicator = document.createElement('div');

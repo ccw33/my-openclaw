@@ -20,6 +20,10 @@ const Chat = {
         this.attachments = [];
         UI.renderAttachments([]);
         UI.setInputEnabled(false);
+
+        // Create placeholder for AI response (to avoid updating historical messages)
+        const placeholderId = 'ai-response-' + Date.now();
+        UI.renderPlaceholderMessage('assistant', placeholderId);
         UI.showTypingIndicator();
 
         try {
@@ -55,19 +59,12 @@ const Chat = {
                                 fullContent += data.content;
                                 UI.hideTypingIndicator();
 
-                                // Update or create message
-                                const messages = UI.elements.chatMessages.querySelectorAll('.message.assistant');
-                                const lastMsg = messages[messages.length - 1];
-
-                                if (lastMsg) {
-                                    const contentDiv = lastMsg.querySelector('.message-content');
+                                // Update placeholder message
+                                const placeholderMsg = document.getElementById(placeholderId);
+                                if (placeholderMsg) {
+                                    const contentDiv = placeholderMsg.querySelector('.message-content');
                                     contentDiv.innerHTML = UI.formatMarkdown(fullContent);
                                     UI.elements.chatMessages.scrollTop = UI.elements.chatMessages.scrollHeight;
-                                } else {
-                                    UI.renderMessage({
-                                        role: 'assistant',
-                                        content: fullContent
-                                    });
                                 }
                             } else if (data.type === 'done') {
                                 UI.hideTypingIndicator();
