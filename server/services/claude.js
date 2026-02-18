@@ -7,9 +7,35 @@ class ClaudeService {
         this.claudePath = 'claude'; // Assumes claude is in PATH
     }
 
+    // Get session history
+    getSessionHistory(userId, sessionId) {
+        const sessionPath = path.join(__dirname, '../data/sessions', userId, `${sessionId}.json`);
+        if (!fs.existsSync(sessionPath)) {
+            return [];
+        }
+        try {
+            const session = JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
+            return session.messages || [];
+        } catch (e) {
+            console.error('[Claude] Error loading session history:', e);
+            return [];
+        }
+    }
+
     // Build prompt with context
-    buildPrompt(userMessage, attachments = []) {
-        let prompt = userMessage;
+    buildPrompt(userMessage, history = [], attachments = []) {
+        let prompt = '';
+
+        // Add conversation history
+        if (history.length > 0) {
+            prompt += 'Conversation history:\n';
+            history.forEach(msg => {
+                prompt += `${msg.role}: ${msg.content}\n`;
+            });
+            prompt += '\n';
+        }
+
+        prompt += `Current message: ${userMessage}`;
 
         if (attachments && attachments.length > 0) {
             prompt += '\n\nAttachments:\n';
@@ -163,9 +189,7 @@ class ClaudeService {
             });
 
             claude.on('close', () => {
-                // Clean up result: remove quotes, trim, limit to 30 chars
                 let name = result.trim().replace(/^["']|["']$/g, '').substring(0, 30);
-                // Remove illegal characters for directory names
                 name = name.replace(/[\\/:*?"<>|]/g, '');
                 resolve(name || '新对话');
             });
