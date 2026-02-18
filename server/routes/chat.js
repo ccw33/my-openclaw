@@ -75,12 +75,18 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
             session.title = title;
         }
 
+        // Get project directory
+        const projectDir = session.projectDir
+            ? path.join(__dirname, '../../sessions', userId, session.projectDir)
+            : null;
+
         // Get AI response
         const aiResponse = await claudeService.sendMessage(
             userId,
             sessionId,
             message,
-            files
+            files,
+            projectDir
         );
 
         // Add AI response to history
@@ -159,12 +165,18 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
         // Send user message confirmation
         res.write(`data: ${JSON.stringify({ type: 'user', message: userMsg })}\n\n`);
 
+        // Get project directory
+        const projectDir = session.projectDir
+            ? path.join(__dirname, '../../sessions', userId, session.projectDir)
+            : null;
+
         // Get AI response with streaming
         const { stream, response } = claudeService.sendMessageStream(
             userId,
             sessionId,
             message,
-            files
+            files,
+            projectDir
         );
 
         let fullResponse = '';

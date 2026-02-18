@@ -53,7 +53,7 @@ describe('Sessions Routes', () => {
       const res = await agent.post('/api/sessions');
       expect(res.status).toBe(200);
       expect(res.body.id).toBeDefined();
-      expect(res.body.title).toBe('New Chat');
+      expect(res.body.title).toBe('新对话');
     });
 
     it('should return 401 when not authenticated', async () => {

@@ -22,17 +22,18 @@ class ClaudeService {
     }
 
     // Send message to Claude Code CLI
-    async sendMessage(userId, sessionId, userMessage, attachments = [], onChunk) {
+    async sendMessage(userId, sessionId, userMessage, attachments = [], projectDir = null, onChunk) {
         const prompt = this.buildPrompt(userMessage, attachments);
+        const workingDir = projectDir || process.cwd();
 
-        console.log('[Claude] Running with stdin');
+        console.log('[Claude] Running with cwd:', workingDir);
 
         return new Promise((resolve, reject) => {
             let fullResponse = '';
             let errorOutput = '';
 
             const claude = spawn(this.claudePath, ['--print'], {
-                cwd: process.cwd(),
+                cwd: workingDir,
                 env: { ...process.env }
             });
 
@@ -79,13 +80,14 @@ class ClaudeService {
     }
 
     // Send message with SSE streaming
-    sendMessageStream(userId, sessionId, userMessage, attachments = []) {
+    sendMessageStream(userId, sessionId, userMessage, attachments = [], projectDir = null) {
         const prompt = this.buildPrompt(userMessage, attachments);
+        const workingDir = projectDir || process.cwd();
 
-        console.log('[Claude] Streaming with stdin');
+        console.log('[Claude] Streaming with cwd:', workingDir);
 
         const child = spawn(this.claudePath, ['--print'], {
-            cwd: process.cwd(),
+            cwd: workingDir,
             env: { ...process.env }
         });
 
@@ -118,6 +120,63 @@ class ClaudeService {
                 child.on('error', reject);
             })
         };
+    }
+
+    // Get project directory for a session
+    getProjectDir(userId, projectDirName) {
+        return path.join(__dirname, '../../sessions', userId, projectDirName);
+    }
+
+    // Generate unique directory name to avoid conflicts
+    async generateUniqueDirName(userId, baseName) {
+        const baseDir = path.join(__dirname, '../../sessions', userId);
+        if (!fs.existsSync(baseDir)) {
+            fs.mkdirSync(baseDir, { recursive: true });
+        }
+        let dirName = baseName;
+        let counter = 0;
+
+        while (fs.existsSync(path.join(baseDir, dirName))) {
+            counter++;
+            dirName = `${baseName}-${counter}`;
+        }
+
+        return dirName;
+    }
+
+    // Summarize user intent from first message
+    async summarizeIntent(userMessage) {
+        const prompt = `用一句话总结以下用户请求的核心意图（不超过30个字符，直接返回总结，不要任何前缀或解释）：${userMessage}`;
+
+        return new Promise((resolve, reject) => {
+            let result = '';
+            const claude = spawn(this.claudePath, ['--print'], {
+                cwd: process.cwd(),
+                env: { ...process.env }
+            });
+
+            claude.stdin.write(prompt);
+            claude.stdin.end();
+
+            claude.stdout.on('data', (data) => {
+                result += data.toString();
+            });
+
+            claude.on('close', () => {
+                // Clean up result: remove quotes, trim, limit to 30 chars
+                let name = result.trim().replace(/^["']|["']$/g, '').substring(0, 30);
+                // Remove illegal characters for directory names
+                name = name.replace(/[\\/:*?"<>|]/g, '');
+                resolve(name || '新对话');
+            });
+
+            claude.on('error', reject);
+
+            setTimeout(() => {
+                claude.kill();
+                resolve('新对话');
+            }, 30000);
+        });
     }
 }
 

@@ -20,6 +20,16 @@ function getUserSessionsDir(userId) {
     return path.join(__dirname, '../data/sessions', userId);
 }
 
+// Get user project directory base
+function getUserProjectDir(userId) {
+    return path.join(__dirname, '../../sessions', userId);
+}
+
+// Get session project directory path
+function getSessionProjectDir(userId, projectDirName) {
+    return path.join(getUserProjectDir(userId), projectDirName);
+}
+
 // Get all sessions
 router.get('/', (req, res) => {
     const userId = req.session.userId;
@@ -49,18 +59,40 @@ router.get('/', (req, res) => {
 });
 
 // Create new session
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
     const userId = req.session.userId;
-    const sessionsDir = getUserSessionsDir(userId);
+    const { firstMessage } = req.body; // Optional: pass first message to summarize
 
+    const sessionsDir = getUserSessionsDir(userId);
     if (!fs.existsSync(sessionsDir)) {
         fs.mkdirSync(sessionsDir, { recursive: true });
     }
 
     const sessionId = uuidv4();
+    let projectDirName = '新对话';
+
+    // If first message provided, summarize intent
+    if (firstMessage) {
+        try {
+            const claudeService = require('../services/claude');
+            projectDirName = await claudeService.summarizeIntent(firstMessage);
+            projectDirName = await claudeService.generateUniqueDirName(userId, projectDirName);
+        } catch (e) {
+            console.error('Error summarizing intent:', e);
+            projectDirName = '新对话';
+        }
+    }
+
+    // Create project directory
+    const projectDir = getSessionProjectDir(userId, projectDirName);
+    if (!fs.existsSync(projectDir)) {
+        fs.mkdirSync(projectDir, { recursive: true });
+    }
+
     const session = {
         id: sessionId,
-        title: 'New Chat',
+        projectDir: projectDirName,
+        title: projectDirName,
         messages: [],
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
@@ -71,6 +103,7 @@ router.post('/', (req, res) => {
 
     res.json({
         id: session.id,
+        projectDir: session.projectDir,
         title: session.title,
         createdAt: session.createdAt,
         updatedAt: session.updatedAt,
@@ -128,7 +161,20 @@ router.delete('/:id', (req, res) => {
         return res.status(404).json({ error: 'Session not found' });
     }
 
+    // Read session to get project directory name
+    const session = JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
+
+    // Delete session file
     fs.unlinkSync(sessionPath);
+
+    // Delete project directory
+    if (session.projectDir) {
+        const projectDir = getSessionProjectDir(userId, session.projectDir);
+        if (fs.existsSync(projectDir)) {
+            fs.rmSync(projectDir, { recursive: true, force: true });
+        }
+    }
+
     res.json({ success: true });
 });
 
