@@ -60,12 +60,50 @@ This project uses Superpowers for development. All new features and bug fixes mu
 
 The agent checks for relevant skills before any task. Mandatory workflows, not suggestions.
 
+### TDD (Test-Driven Development)
+
+All new features and bug fixes must follow RED-GREEN-REFACTOR cycle:
+
+1. **RED** - Write failing test first
+2. **GREEN** - Write minimal code to pass the test
+3. **REFACTOR** - Clean up code while keeping tests green
+
+**Rules:**
+- NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
+- If code exists before test, delete it and start over
+- Tests must use real code (mocks only if unavoidable)
+
+### E2E Testing
+
+This project uses Playwright for end-to-end testing.
+
+**Running E2E Tests:**
+```bash
+# Start server first
+npm start
+
+# Run E2E tests (uses webapp-testing skill pattern)
+npx playwright test
+```
+
+**E2E Test Structure:**
+- Location: `tests/e2e/*.test.js`
+- Always use `waitForLoadState('networkidle')` for dynamic apps
+- Cleanup in `afterEach` to avoid test pollution
+
+**Debugging E2E:**
+Use webapp-testing skill for complex debugging:
+- Take screenshots: `page.screenshot(path='/tmp/debug.png')`
+- Inspect DOM: `page.content()`
+- Check console: `page.on("console", ...)`
+
 
 
 ### Skills Library
 
 **Testing**
 - test-driven-development - RED-GREEN-REFACTOR cycle (includes testing anti-patterns reference)
+- webapp-testing - Playwright E2E testing with reconnaissance-then-action pattern
 
 **Debugging**
 - systematic-debugging - 4-phase root cause process (includes root-cause-tracing, defense-in-depth, condition-based-waiting techniques)
