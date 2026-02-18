@@ -25,5 +25,8 @@ uploads/
 .DS_Store
 Thumbs.db
 
+# Worktrees
+.worktrees/
+
 # Playwright
 .playwright-mcp/
