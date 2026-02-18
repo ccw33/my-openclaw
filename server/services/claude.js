@@ -22,17 +22,18 @@ class ClaudeService {
     }
 
     // Send message to Claude Code CLI
-    async sendMessage(userId, sessionId, userMessage, attachments = [], onChunk) {
+    async sendMessage(userId, sessionId, userMessage, attachments = [], projectDir = null, onChunk) {
         const prompt = this.buildPrompt(userMessage, attachments);
+        const workingDir = projectDir || process.cwd();
 
-        console.log('[Claude] Running with stdin');
+        console.log('[Claude] Running with cwd:', workingDir);
 
         return new Promise((resolve, reject) => {
             let fullResponse = '';
             let errorOutput = '';
 
             const claude = spawn(this.claudePath, ['--print'], {
-                cwd: process.cwd(),
+                cwd: workingDir,
                 env: { ...process.env }
             });
 
@@ -79,13 +80,14 @@ class ClaudeService {
     }
 
     // Send message with SSE streaming
-    sendMessageStream(userId, sessionId, userMessage, attachments = []) {
+    sendMessageStream(userId, sessionId, userMessage, attachments = [], projectDir = null) {
         const prompt = this.buildPrompt(userMessage, attachments);
+        const workingDir = projectDir || process.cwd();
 
-        console.log('[Claude] Streaming with stdin');
+        console.log('[Claude] Streaming with cwd:', workingDir);
 
         const child = spawn(this.claudePath, ['--print'], {
-            cwd: process.cwd(),
+            cwd: workingDir,
             env: { ...process.env }
         });
 
