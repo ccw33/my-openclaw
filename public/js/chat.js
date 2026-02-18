@@ -4,7 +4,7 @@ const Chat = {
 
     async send(message) {
         if (!App.currentSessionId) {
-            await App.createNewSession();
+            await App.createNewSession(message);
         }
 
         const sessionId = App.currentSessionId;

@@ -135,13 +135,13 @@ const App = {
         }
     },
 
-    async createNewSession() {
+    async createNewSession(firstMessage = null) {
         try {
-            const session = await API.createSession();
+            const session = await API.createSession(firstMessage);
             this.currentSessionId = session.id;
             UI.updateActiveSession(session.id);
             UI.clearMessages();
-            UI.elements.chatTitle.textContent = session.title;
+            UI.elements.chatTitle.textContent = session.title || session.projectDir || '新对话';
             await this.loadSessions();
         } catch (error) {
             console.error('Create session error:', error);

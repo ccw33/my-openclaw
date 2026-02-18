@@ -40,10 +40,11 @@ const API = {
         return res.json();
     },
 
-    async createSession() {
+    async createSession(firstMessage = null) {
         const res = await fetch(`${this.baseUrl}/sessions`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
+            headers: { 'Content-Type': 'application/json' },
+            body: firstMessage ? JSON.stringify({ firstMessage }) : undefined
         });
         return res.json();
     },
