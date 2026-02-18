@@ -21,10 +21,9 @@ const Chat = {
         UI.renderAttachments([]);
         UI.setInputEnabled(false);
 
-        // Create placeholder for AI response (to avoid updating historical messages)
-        const placeholderId = 'ai-response-' + Date.now();
-        UI.renderPlaceholderMessage('assistant', placeholderId);
+        // Show typing indicator only (placeholder will be created on first chunk)
         UI.showTypingIndicator();
+        let placeholderId = null;
 
         try {
             // Send to API with streaming
@@ -59,6 +58,12 @@ const Chat = {
                                 fullContent += data.content;
                                 UI.hideTypingIndicator();
 
+                                // Create placeholder on first chunk (to avoid updating historical messages)
+                                if (!placeholderId) {
+                                    placeholderId = 'ai-response-' + Date.now();
+                                    UI.renderPlaceholderMessage('assistant', placeholderId);
+                                }
+
                                 // Update placeholder message
                                 const placeholderMsg = document.getElementById(placeholderId);
                                 if (placeholderMsg) {
@@ -68,6 +73,18 @@ const Chat = {
                                 }
                             } else if (data.type === 'done') {
                                 UI.hideTypingIndicator();
+
+                                // Ensure placeholder exists (in case no chunk was received)
+                                if (!placeholderId && fullContent) {
+                                    placeholderId = 'ai-response-' + Date.now();
+                                    UI.renderPlaceholderMessage('assistant', placeholderId);
+                                    const placeholderMsg = document.getElementById(placeholderId);
+                                    if (placeholderMsg) {
+                                        const contentDiv = placeholderMsg.querySelector('.message-content');
+                                        contentDiv.innerHTML = UI.formatMarkdown(fullContent);
+                                    }
+                                }
+
                                 // Refresh sessions list
                                 App.loadSessions();
                             } else if (data.type === 'error') {
