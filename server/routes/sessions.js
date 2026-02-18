@@ -161,7 +161,20 @@ router.delete('/:id', (req, res) => {
         return res.status(404).json({ error: 'Session not found' });
     }
 
+    // Read session to get project directory name
+    const session = JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
+
+    // Delete session file
     fs.unlinkSync(sessionPath);
+
+    // Delete project directory
+    if (session.projectDir) {
+        const projectDir = getSessionProjectDir(userId, session.projectDir);
+        if (fs.existsSync(projectDir)) {
+            fs.rmSync(projectDir, { recursive: true, force: true });
+        }
+    }
+
     res.json({ success: true });
 });
 
