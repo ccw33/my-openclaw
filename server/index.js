@@ -6,6 +6,7 @@ const sessionsRoutes = require('./routes/sessions');
 const chatRoutes = require('./routes/chat');
 
 const app = express();
+const HOST = process.env.HOST || '0.0.0.0';
 const PORT = process.env.PORT || 3000;
 
 // Middleware
@@ -34,6 +35,6 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
-app.listen(PORT, () => {
-    console.log(`MyOpenClaw server running on http://localhost:${PORT}`);
+app.listen(PORT, HOST, () => {
+    console.log(`MyOpenClaw server running on http://${HOST}:${PORT}`);
 });
