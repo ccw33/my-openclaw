@@ -1,85 +1,111 @@
 # Session 项目目录设计
 
-## 目标
+> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:writing-plans to create implementation plan after this design is approved.
 
-每个 session 对应一个独立的项目目录，Claude CLI 在该目录下执行，以加载该目录的上下文。
+**Goal:** 每个 session 对应独立的项目目录，Claude Code CLI 在各自目录运行并通过 `--continue` 继承对话历史
+
+**Architecture:** Session 创建时生成 UUID 目录，消息发送时使用 `--continue` 继续对话
+
+---
+
+## 需求概述
+
+1. 每个 session 拥有独立的文件系统目录
+2. Claude Code CLI 在对应项目目录下运行
+3. 使用 `--continue` 参数继承对话上下文
+4. 使用 `--dangerously-skip-permissions` 跳过权限确认
+5. Session 目录不存在时返回错误
+
+---
 
 ## 目录结构
 
 ```
 sessions/
-└── {userId}/
-    └── {sessionName}/    # 用 Claude CLI 总结用户第一条消息的意图来命名
-        └── (空白目录)
+├── {userId}/
+│   ├── {sessionId}/           # UUID 格式目录
+│   │   └── .claude/           # Claude Code 状态目录（自动创建）
+│   └── {sessionId}/
 ```
 
-## 流程
+**项目根目录:** `sessions/{userId}/{sessionId}/`
 
-### 创建 Session
+---
 
-1. 用户发送第一条消息
-2. 调用 Claude CLI 总结意图（使用用户输入的语言）
-3. 创建目录 `sessions/{userId}/{总结名称}/`
-4. 创建 session 记录
-5. 在项目目录下调用 Claude CLI 处理消息
+## API 设计
 
-### 删除 Session
+### Session 创建
 
-- 删除 session 时同时删除对应的项目目录
+- **请求:** `POST /api/sessions`
+- **响应:**
+  ```json
+  {
+    "id": "uuid",
+    "projectDir": "uuid",
+    "title": "New Chat"
+  }
+  ```
+- **处理:**
+  1. 生成 UUID 作为 sessionId
+  2. 创建目录 `sessions/{userId}/{sessionId}/`
+  3. 保存 session 元数据（包含 `projectDir: sessionId`）
 
-## 实现要点
+### 消息发送
 
-### 1. 意图总结服务 (`server/services/claude.js`)
+- **请求:** `POST /api/chat/stream`
+- **核心命令:**
+  ```bash
+  claude --print \
+    --dangerously-skip-permissions \
+    --continue
+  ```
+- **参数说明:**
 
-添加 `summarizeIntent(userMessage)` 方法：
-- 发送简短 prompt 给 Claude CLI，让其用一句话总结用户意图
-- 返回 30 字符以内的名称
-- 去除非法字符：`\/:*?"<>|`
+| 参数 | 作用 |
+|------|------|
+| `-p --print` | 非交互模式，输出后退出 |
+| `--dangerously-skip-permissions` | 跳过权限确认 |
+| `--continue` | 继续当前目录的最近对话 |
+| `cwd` | 设置为 `sessions/{userId}/{sessionId}/` |
 
-### 2. Session 创建 (`server/routes/sessions.js`)
+- **工作目录:** 每个 session 在独立目录下运行，Claude Code 会自动在 `.claude/` 目录下保存对话历史
 
-- 创建 session 时先调用意图总结服务
-- 生成目录名后创建目录
-- 将目录名保存到 session 数据中
+---
 
-### 3. Claude CLI 调用 (`server/services/claude.js`)
+## 错误处理
 
-- 添加 `cwd` 参数支持
-- spawn 时使用指定目录作为工作目录
+| 场景 | 处理 |
+|------|------|
+| 目录不存在 | 返回 404 错误 "项目目录不存在" |
+| Claude CLI 错误 | 捕获 stderr，返回错误信息 |
 
-### 4. Chat 处理 (`server/routes/chat.js`)
+---
 
-- 根据 session 获取对应的项目目录路径
-- 传递给 claude service
+## 现有代码修改
 
-### 5. Session 删除 (`server/routes/sessions.js`)
+### server/services/claude.js
 
-- 删除 session 记录
-- 递归删除对应的项目目录
+1. `sendMessage` 方法：添加 `projectDir` 参数，设置 `cwd` 为项目目录
+2. `sendMessageStream` 方法：添加 `projectDir` 参数，设置 `cwd` 为项目目录
+3. 命令参数：添加 `--dangerously-skip-permissions --continue`
 
-## 命名冲突处理
+### server/routes/chat.js
 
-如果同名目录已存在，追加序号：
-- "代码助手" → "代码助手-1" → "代码助手-2"
+1. 获取 session 的 `projectDir`
+2. 构造项目目录路径并验证存在性
+3. 传递 `projectDir` 给 Claude 服务
 
-## 文件修改清单
+### server/routes/sessions.js
 
-| 文件 | 修改内容 |
-|------|----------|
-| `server/services/claude.js` | 添加 `summarizeIntent()` 方法，添加 `cwd` 参数支持 |
-| `server/routes/sessions.js` | 创建/删除 session 时管理项目目录 |
-| `server/routes/chat.js` | 传递项目目录路径给 claude service |
+1. 创建 session 时生成 UUID
+2. 创建对应的项目目录
+3. 保存 `projectDir` 到 session 数据
 
-## 数据结构更新
+---
 
-Session 数据新增字段：
-```json
-{
-  "id": "uuid",
-  "projectDir": "代码助手",  // 项目目录名
-  "title": "New Chat",
-  "messages": [...],
-  "createdAt": "...",
-  "updatedAt": "..."
-}
-```
+## 测试验证
+
+1. 创建新 session 后验证目录已创建
+2. 发送消息后验证 `.claude/` 目录存在
+3. 多次发送消息验证上下文继承
+4. 删除 session 后验证目录已删除
