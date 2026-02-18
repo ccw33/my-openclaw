@@ -6,7 +6,7 @@ const sessionsRoutes = require('./routes/sessions');
 const chatRoutes = require('./routes/chat');
 
 const app = express();
-const HOST = process.env.HOST || '0.0.0.0';
+const HOST = process.env.HOST || '::'; // :: is IPv6 equivalent of 0.0.0.0
 const PORT = process.env.PORT || 3000;
 
 // Middleware
