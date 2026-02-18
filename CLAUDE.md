@@ -103,7 +103,6 @@ Use webapp-testing skill for complex debugging:
 
 **Testing**
 - test-driven-development - RED-GREEN-REFACTOR cycle (includes testing anti-patterns reference)
-- webapp-testing - Playwright E2E testing with reconnaissance-then-action pattern
 
 **Debugging**
 - systematic-debugging - 4-phase root cause process (includes root-cause-tracing, defense-in-depth, condition-based-waiting techniques)
