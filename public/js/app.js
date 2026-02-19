@@ -65,6 +65,11 @@ const App = {
                 this.deleteCurrentSession();
             }
         });
+
+        // Menu toggle button - mobile sidebar
+        document.getElementById('menu-toggle-btn').addEventListener('click', () => {
+            document.querySelector('.sidebar').classList.toggle('open');
+        });
     },
 
     async checkAuth() {
