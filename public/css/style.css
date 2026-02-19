@@ -604,3 +604,81 @@ body {
         max-width: 95%;
     }
 }
+
+/* Agent toggle button */
+.agent-toggle-btn {
+    background: none;
+    border: none;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 4px;
+    margin-left: 8px;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.agent-toggle-btn:hover {
+    opacity: 1;
+}
+
+.agent-toggle-btn.is-agent {
+    opacity: 1;
+}
+
+/* Agent center modal */
+#agents-modal {
+    display: none;
+}
+
+#agents-modal.show {
+    display: flex;
+}
+
+.agents-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.agent-card {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+}
+
+.agent-card h3 {
+    margin: 0 0 8px 0;
+    font-size: 16px;
+    color: var(--accent);
+}
+
+.agent-card p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.agent-card .agent-date {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 8px;
+}
+
+#agents-list:empty::after {
+    content: '暂无注册的Agent';
+    color: var(--text-muted);
+    display: block;
+    text-align: center;
+    padding: 40px;
+}
+
+/* Sidebar actions */
+.sidebar-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}

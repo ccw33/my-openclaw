@@ -24,6 +24,18 @@
 
     <!-- Main App -->
     <div id="app" class="app-container" style="display: none;">
+
+        <!-- Agent Center Modal -->
+        <div id="agents-modal" class="modal">
+            <div class="modal-content">
+                <h2>🤖 Agent中心</h2>
+                <div id="agents-list" class="agents-grid">
+                    <!-- Agents will be loaded here -->
+                </div>
+                <button id="close-agents-modal" class="btn-secondary">关闭</button>
+            </div>
+        </div>
+
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
@@ -33,6 +45,9 @@
             <div class="sidebar-actions">
                 <button id="new-chat-btn" class="btn-primary">
                     <span class="icon">+</span> 新对话
+                </button>
+                <button id="agents-center-btn" class="btn-secondary">
+                    <span class="icon">🤖</span> Agent中心
                 </button>
             </div>
 

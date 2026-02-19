@@ -48,7 +48,7 @@ const UI = {
         }
     },
 
-    renderSessions(sessions) {
+    renderSessions(sessions, agentSessionIds = new Set()) {
         const list = this.elements.sessionsList;
         list.innerHTML = '';
 
@@ -61,13 +61,30 @@ const UI = {
             title.className = 'session-title';
             title.textContent = session.title;
 
+            // Agent toggle button
+            const agentBtn = document.createElement('button');
+            agentBtn.className = 'agent-toggle-btn';
+            agentBtn.dataset.sessionId = session.id;
+            agentBtn.title = '注册为Agent';
+            if (agentSessionIds.has(session.id)) {
+                agentBtn.textContent = '🤖';
+                agentBtn.classList.add('is-agent');
+            } else {
+                agentBtn.textContent = '⚪';
+            }
+
             item.appendChild(title);
+            item.appendChild(agentBtn);
 
             if (session.id === App.currentSessionId) {
                 item.classList.add('active');
             }
 
-            item.addEventListener('click', () => App.loadSession(session.id));
+            item.addEventListener('click', (e) => {
+                if (!e.target.classList.contains('agent-toggle-btn')) {
+                    App.loadSession(session.id);
+                }
+            });
 
             list.appendChild(item);
         });
