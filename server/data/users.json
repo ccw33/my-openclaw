@@ -1,0 +1,14 @@
+[
+  {
+    "id": "05936cc0-4c6b-4b38-9323-09409e81d288",
+    "username": "user4",
+    "password": "$2a$10$W5TDdombQ/wJKtOPsm4o/up5LqIZE9o9k/hHWKSDG6iXB0TbUGoDC",
+    "createdAt": "2026-02-19T13:55:12.094Z"
+  },
+  {
+    "id": "fa71a8f9-7a6f-4f06-a2e1-8e414f1572ef",
+    "username": "test",
+    "password": "$2a$10$vDG9xNNmwtR1sOmX2Gyv9u6EDdOmLSMsuJzhDBMEpiiYveI28CMga",
+    "createdAt": "2026-02-19T14:29:22.169Z"
+  }
+]
