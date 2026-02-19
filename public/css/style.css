@@ -584,6 +584,10 @@ body {
         display: flex;
     }
 
+    .chat-header {
+        z-index: 101;
+    }
+
     .sidebar {
         position: fixed;
         left: -280px;
