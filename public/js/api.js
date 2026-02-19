@@ -102,5 +102,27 @@ const API = {
             method: 'POST',
             body: formData
         });
+    },
+
+    // Agents
+    async getAgents() {
+        const res = await fetch(`${this.baseUrl}/agents`);
+        return res.json();
+    },
+
+    async registerAgent(sessionId) {
+        const res = await fetch(`${this.baseUrl}/agents`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId })
+        });
+        return res.json();
+    },
+
+    async unregisterAgent(agentId) {
+        const res = await fetch(`${this.baseUrl}/agents/${agentId}`, {
+            method: 'DELETE'
+        });
+        return res.json();
     }
 };
