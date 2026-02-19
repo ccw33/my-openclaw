@@ -60,6 +60,12 @@ router.post('/', async (req, res) => {
             return res.status(400).json({ error: 'No messages in session' });
         }
 
+        // Check if already registered
+        const existingAgents = agentsService.getUserAgents(userId);
+        if (existingAgents.some(a => a.sessionId === sessionId)) {
+            return res.status(400).json({ error: 'Session already registered as agent' });
+        }
+
         // Generate agent profile
         const profile = await claudeService.generateAgentProfile(session.messages);
 
@@ -86,18 +92,20 @@ router.post('/', async (req, res) => {
     }
 });
 
-// Unregister agent (turn off switch)
-router.delete('/:id', async (req, res) => {
+// Unregister agent (turn off switch) - accepts sessionId
+router.delete('/by-session/:sessionId', async (req, res) => {
     try {
         const userId = req.session.userId;
-        const { id } = req.params;
+        const { sessionId } = req.params;
 
-        const agent = agentsService.getAgentById(id, userId);
+        const agents = agentsService.getUserAgents(userId);
+        const agent = agents.find(a => a.sessionId === sessionId);
+
         if (!agent) {
             return res.status(404).json({ error: 'Agent not found' });
         }
 
-        agentsService.removeAgent(id, userId);
+        agentsService.removeAgent(agent.id, userId);
 
         // Update all session CLAUDE.md files
         await updateAllSessionCLAUDE_md(userId);

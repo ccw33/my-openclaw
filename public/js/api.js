@@ -119,8 +119,8 @@ const API = {
         return res.json();
     },
 
-    async unregisterAgent(agentId) {
-        const res = await fetch(`${this.baseUrl}/agents/${agentId}`, {
+    async unregisterAgent(sessionId) {
+        const res = await fetch(`${this.baseUrl}/agents/by-session/${sessionId}`, {
             method: 'DELETE'
         });
         return res.json();
