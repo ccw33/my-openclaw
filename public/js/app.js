@@ -67,9 +67,14 @@ const App = {
         });
 
         // Menu toggle button - mobile sidebar
-        document.getElementById('menu-toggle-btn').addEventListener('click', () => {
-            document.querySelector('.sidebar').classList.toggle('open');
-        });
+        const menuToggleBtn = document.getElementById('menu-toggle-btn');
+        const sidebar = document.querySelector('.sidebar');
+
+        if (menuToggleBtn && sidebar) {
+            menuToggleBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('open');
+            });
+        }
     },
 
     async checkAuth() {
