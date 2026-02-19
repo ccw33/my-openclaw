@@ -11,8 +11,8 @@ logs
 npm-debug.log*
 
 # Data
-server/data/users.json
-server/data/sessions/
+server/data/
+sessions/
 uploads/
 
 # IDE
