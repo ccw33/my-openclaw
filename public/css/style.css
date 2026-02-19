@@ -574,11 +574,6 @@ body {
 }
 
 /* Header flex layout */
-.chat-header {
-    display: flex;
-    align-items: center;
-}
-
 .chat-title {
     flex: 1;
 }
