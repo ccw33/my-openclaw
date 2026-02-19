@@ -61,6 +61,16 @@ const API = {
         return res.json();
     },
 
+    async updateSessionTitle(id) {
+        const res = await fetch(`${this.baseUrl}/sessions/${id}/title`, {
+            method: 'PUT'
+        });
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+        return res.json();
+    },
+
     // Chat
     async sendMessage(sessionId, message, attachments = []) {
         const formData = new FormData();

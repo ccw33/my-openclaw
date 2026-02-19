@@ -112,6 +112,39 @@ router.get('/:id', (req, res) => {
     res.json(session);
 });
 
+// Generate new title for session (must come before /:id route)
+router.put('/:id/title', async (req, res) => {
+    const userId = req.session.userId;
+    const sessionId = req.params.id;
+    const sessionPath = path.join(getUserSessionsDir(userId), `${sessionId}.json`);
+
+    if (!fs.existsSync(sessionPath)) {
+        return res.status(404).json({ error: 'Session not found' });
+    }
+
+    const session = JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
+
+    if (!session.messages || session.messages.length === 0) {
+        return res.json({ title: session.title });
+    }
+
+    const projectDir = getSessionProjectDir(userId, sessionId);
+
+    try {
+        const claudeService = require('../services/claude');
+        const newTitle = await claudeService.generateTitle(session.messages, projectDir);
+
+        session.title = newTitle;
+        session.updatedAt = new Date().toISOString();
+        fs.writeFileSync(sessionPath, JSON.stringify(session, null, 2));
+
+        res.json({ title: newTitle });
+    } catch (error) {
+        console.error('[Session] Error generating title:', error);
+        res.status(500).json({ error: 'Failed to generate title' });
+    }
+});
+
 // Update session (add message, rename, etc.)
 router.put('/:id', (req, res) => {
     const userId = req.session.userId;

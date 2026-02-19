@@ -150,6 +150,25 @@ const App = {
 
     async loadSession(sessionId) {
         try {
+            // If there's a current session with messages, generate a new title before switching (non-blocking)
+            if (this.currentSessionId && this.currentSessionId !== sessionId) {
+                // First check if the current session has messages
+                try {
+                    const currentSession = await API.getSession(this.currentSessionId);
+                    if (currentSession.messages && currentSession.messages.length > 0) {
+                        API.updateSessionTitle(this.currentSessionId).then((result) => {
+                            if (result && result.title) {
+                                this.loadSessions();
+                            }
+                        }).catch(err => {
+                            // Silently ignore errors
+                        });
+                    }
+                } catch (err) {
+                    // Silently ignore if we can't get the current session
+                }
+            }
+
             const session = await API.getSession(sessionId);
             this.currentSessionId = session.id;
             UI.updateActiveSession(sessionId);

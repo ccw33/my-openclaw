@@ -169,6 +169,69 @@ class ClaudeService {
             })
         };
     }
+
+    // Generate session title based on conversation
+    async generateTitle(messages, projectDir = null) {
+        if (!messages || messages.length === 0) {
+            return '新对话';
+        }
+
+        // Build a summary prompt
+        const conversationText = messages.map(msg => `${msg.role === 'user' ? '用户' : 'AI'}: ${msg.content}`).join('\n\n');
+        const prompt = `请根据以下对话内容，用最多10个中文字概括这个对话的主题。仅返回标题，不要任何其他内容。\n\n对话内容：\n${conversationText}\n\n标题：`;
+
+        const cwd = projectDir || process.cwd();
+
+        // Check if project directory exists
+        if (projectDir && !fs.existsSync(projectDir)) {
+            console.error('[Claude] Project directory not found:', projectDir);
+            return '新对话';
+        }
+
+        return new Promise((resolve) => {
+            let fullResponse = '';
+
+            const claude = spawn(this.claudePath, [
+                '--print',
+                '--dangerously-skip-permissions'
+            ], {
+                cwd: cwd,
+                env: { ...process.env }
+            });
+
+            claude.stdin.write(prompt);
+            claude.stdin.end();
+
+            claude.stdout.on('data', (data) => {
+                fullResponse += data.toString();
+            });
+
+            claude.stderr.on('data', (data) => {
+                const text = data.toString();
+                // Skip thinking info
+                if (!text.includes('Thinking') && !text.includes('Anthropic')) {
+                    console.error('[Claude] stderr:', text);
+                }
+            });
+
+            claude.on('close', (code) => {
+                // Clean up the title
+                const title = fullResponse.trim().substring(0, 50);
+                resolve(title || '新对话');
+            });
+
+            claude.on('error', (err) => {
+                console.error('[Claude] Error generating title:', err);
+                resolve('新对话');
+            });
+
+            // Timeout after 30 seconds
+            setTimeout(() => {
+                claude.kill();
+                resolve(fullResponse.trim() || '新对话');
+            }, 30 * 1000);
+        });
+    }
 }
 
 module.exports = new ClaudeService();
