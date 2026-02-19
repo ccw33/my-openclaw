@@ -75,6 +75,70 @@ const App = {
                 sidebar.classList.toggle('open');
             });
         }
+
+        // Agent toggle buttons (using event delegation)
+        document.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('agent-toggle-btn')) {
+                e.stopPropagation();
+                const sessionId = e.target.dataset.sessionId;
+                const isAgent = e.target.classList.contains('is-agent');
+
+                try {
+                    if (isAgent) {
+                        await API.unregisterAgent(sessionId);
+                        e.target.textContent = '⚪';
+                        e.target.classList.remove('is-agent');
+                    } else {
+                        const agent = await API.registerAgent(sessionId);
+                        e.target.textContent = '🤖';
+                        e.target.classList.add('is-agent');
+                    }
+                } catch (err) {
+                    alert(err.message || '操作失败');
+                }
+            }
+        });
+
+        // Agent center button
+        const agentsCenterBtn = document.getElementById('agents-center-btn');
+        if (agentsCenterBtn) {
+            agentsCenterBtn.addEventListener('click', async () => {
+                const modal = document.getElementById('agents-modal');
+                const list = document.getElementById('agents-list');
+
+                try {
+                    const agents = await API.getAgents();
+                    list.innerHTML = '';
+
+                    if (agents.length === 0) {
+                        list.innerHTML = '<p style="text-align: center; color: var(--text-muted);">暂无注册的Agent</p>';
+                    } else {
+                        agents.forEach(agent => {
+                            const card = document.createElement('div');
+                            card.className = 'agent-card';
+                            card.innerHTML = `
+                                <h3>${agent.name}</h3>
+                                <p>${agent.capabilities}</p>
+                                <div class="agent-date">注册于: ${new Date(agent.createdAt).toLocaleDateString()}</div>
+                            `;
+                            list.appendChild(card);
+                        });
+                    }
+
+                    modal.classList.add('show');
+                } catch (err) {
+                    alert(err.message || '加载失败');
+                }
+            });
+        }
+
+        // Close agent modal
+        const closeAgentsModal = document.getElementById('close-agents-modal');
+        if (closeAgentsModal) {
+            closeAgentsModal.addEventListener('click', () => {
+                document.getElementById('agents-modal').classList.remove('show');
+            });
+        }
     },
 
     async checkAuth() {
@@ -139,7 +203,9 @@ const App = {
     async loadSessions() {
         try {
             const sessions = await API.getSessions();
-            UI.renderSessions(sessions);
+            const agents = await API.getAgents();
+            const agentSessionIds = new Set(agents.map(a => a.sessionId));
+            UI.renderSessions(sessions, agentSessionIds);
         } catch (error) {
             console.error('Load sessions error:', error);
         }
