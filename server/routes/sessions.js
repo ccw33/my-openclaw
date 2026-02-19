@@ -2,6 +2,7 @@ const express = require('express');
 const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
+const agentsService = require('../services/agents');
 
 const router = express.Router();
 
@@ -75,6 +76,19 @@ router.post('/', (req, res) => {
     if (!fs.existsSync(projectDir)) {
         fs.mkdirSync(projectDir, { recursive: true });
     }
+
+    // Generate initial CLAUDE.md with available agents
+    const agents = agentsService.getUserAgents(userId);
+    const claudeMdContent = `# Available Agents
+
+你可以通过以下agent来完成特定任务：
+
+${agents.length > 0 ? agents.map(a => `## ${a.name}
+- 路径: ${a.sessionDir}
+- 能力: ${a.capabilities}
+`).join('\n') : '（暂无注册的Agent）'}`;
+
+    fs.writeFileSync(path.join(projectDir, 'CLAUDE.md'), claudeMdContent);
 
     const session = {
         id: sessionId,
