@@ -5,6 +5,7 @@ const path = require('path');
 class ClaudeService {
     constructor() {
         this.claudePath = 'claude'; // Assumes claude is in PATH
+        this.defaultSessionDir = path.join(__dirname, '../../sessions');
     }
 
     // Get session history
@@ -230,6 +231,83 @@ class ClaudeService {
                 claude.kill();
                 resolve(fullResponse.trim() || '新对话');
             }, 30 * 1000);
+        });
+    }
+
+    // Generate agent profile based on conversation
+    async generateAgentProfile(messages) {
+        if (!messages || messages.length === 0) {
+            return { name: 'Agent', capabilities: '多功能助手' };
+        }
+
+        const conversationText = messages.map(m => `${m.role === 'user' ? '用户' : '助手'}: ${m.content}`).join('\n\n');
+        const prompt = `请分析以下对话记录，生成一个agent描述。
+
+要求：
+1. name: 用2-4个中文字符生成一个简洁的agent名称（如"股票专家"、"小红书运营"）
+2. capabilities: 用30-50个中文字符描述这个agent擅长做什么
+
+对话记录：
+${conversationText}
+
+请只返回JSON格式，不要其他内容：
+{"name": "名称", "capabilities": "描述"}`;
+
+        return new Promise((resolve) => {
+            let fullResponse = '';
+            let killed = false;
+
+            const claude = spawn(this.claudePath, [
+                '--print',
+                '--dangerously-skip-permissions'
+            ], {
+                cwd: this.defaultSessionDir,
+                env: { ...process.env }
+            });
+
+            const timeout = setTimeout(() => {
+                if (!killed) {
+                    claude.kill();
+                    resolve({ name: 'Agent', capabilities: '多功能助手' });
+                }
+            }, 30000);
+
+            claude.stdout.on('data', (data) => {
+                fullResponse += data.toString();
+            });
+
+            claude.on('close', (code) => {
+                killed = true;
+                clearTimeout(timeout);
+                if (code === 0) {
+                    try {
+                        const jsonMatch = fullResponse.match(/\{[\s\S]*\}/);
+                        if (jsonMatch) {
+                            const result = JSON.parse(jsonMatch[0]);
+                            resolve({
+                                name: result.name?.substring(0, 30) || 'Agent',
+                                capabilities: result.capabilities?.substring(0, 200) || '多功能助手'
+                            });
+                        } else {
+                            resolve({ name: 'Agent', capabilities: '多功能助手' });
+                        }
+                    } catch (e) {
+                        resolve({ name: 'Agent', capabilities: '多功能助手' });
+                    }
+                } else {
+                    resolve({ name: 'Agent', capabilities: '多功能助手' });
+                }
+            });
+
+            claude.on('error', (err) => {
+                killed = true;
+                clearTimeout(timeout);
+                console.error('[Claude] Error generating agent profile:', err);
+                resolve({ name: 'Agent', capabilities: '多功能助手' });
+            });
+
+            claude.stdin.write(prompt);
+            claude.stdin.end();
         });
     }
 }
