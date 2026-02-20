@@ -217,6 +217,10 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
 
             fs.writeFileSync(sessionPath, JSON.stringify(session, null, 2));
 
+            // Get agent call logs
+            const claudeService = require('../services/claude');
+            const agentCalls = claudeService.getAgentCalls(userId, sessionId);
+
             // Clean up files
             files.forEach(f => {
                 try {
@@ -224,7 +228,7 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
                 } catch (e) {}
             });
 
-            res.write(`data: ${JSON.stringify({ type: 'done', message: aiMsg })}\n\n`);
+            res.write(`data: ${JSON.stringify({ type: 'done', message: aiMsg, agentCalls })}\n\n`);
             res.end();
         });
 
