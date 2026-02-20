@@ -23,6 +23,20 @@ class ClaudeService {
         }
     }
 
+    // Get agent call logs for a session
+    getAgentCalls(userId, mainSessionId) {
+        const agentCallsPath = path.join(__dirname, '../../sessions', userId, mainSessionId, 'agent-calls.json');
+        if (!fs.existsSync(agentCallsPath)) {
+            return { mainSessionId, calls: [] };
+        }
+        try {
+            return JSON.parse(fs.readFileSync(agentCallsPath, 'utf-8'));
+        } catch (e) {
+            console.error('[Claude] Error reading agent calls:', e);
+            return { mainSessionId, calls: [] };
+        }
+    }
+
     // Build prompt with context
     buildPrompt(userMessage, history = [], attachments = []) {
         let prompt = '';
