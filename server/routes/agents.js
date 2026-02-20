@@ -123,15 +123,31 @@ async function updateAllSessionCLAUDE_md(userId) {
     const projectDir = getUserProjectDir(userId);
     const agents = agentsService.getUserAgents(userId);
 
+    // Generate agents list
+    const agentsList = agents.map(a => `## ${a.name}
+- sessionId: ${a.sessionId}
+- 路径: ${a.sessionDir}
+- 能力: ${a.capabilities}`).join('\n\n');
+
     // Generate CLAUDE.md content
-    const claudeMdContent = `# Available Agents
+    const claudeMdTemplate = (mainSessionId) => `# 主 Session ID
+【主 Session ID】: ${mainSessionId}
+
+# Available Agents
 
 你可以通过以下agent来完成特定任务：
 
-${agents.map(a => `## ${a.name}
-- 路径: ${a.sessionDir}
-- 能力: ${a.capabilities}
-`).join('\n')}`;
+${agentsList || '（暂无注册的Agent）'}
+
+# 调用约定
+
+当需要调用子 agent 时：
+1. 从上方【主 Session ID】获取主 session 的 ID
+2. 在主 session 的日志文件 \`../${mainSessionId}/agent-calls.json\` 中记录调用
+3. 格式（使用 echo 追加 JSON 行）：
+   - 调用前：echo '{"action":"call_start","callerId":"当前sessionId","targetAgent":"名称","targetSessionId":"目标sessionId","context":"调用上下文","timestamp":"ISO时间"}' >> ../{主SessionId}/agent-calls.json
+   - 调用完成后：echo '{"action":"call_end","status":"completed","result":"结果摘要"}' >> ../{主SessionId}/agent-calls.json
+`;
 
     // Update each session directory
     if (fs.existsSync(sessionsDir)) {
@@ -140,9 +156,17 @@ ${agents.map(a => `## ${a.name}
             const sessionId = file.replace('.json', '');
             const sessionProjectDir = path.join(projectDir, sessionId);
             const claudeMdPath = path.join(sessionProjectDir, 'CLAUDE.md');
+            const agentCallsPath = path.join(sessionProjectDir, 'agent-calls.json');
 
             if (fs.existsSync(sessionProjectDir)) {
-                fs.writeFileSync(claudeMdPath, claudeMdContent);
+                fs.writeFileSync(claudeMdPath, claudeMdTemplate(sessionId));
+                // Ensure agent-calls.json exists
+                if (!fs.existsSync(agentCallsPath)) {
+                    fs.writeFileSync(agentCallsPath, JSON.stringify({
+                        mainSessionId: sessionId,
+                        calls: []
+                    }, null, 2));
+                }
             }
         }
     }
