@@ -682,3 +682,23 @@ body {
     flex-direction: column;
     gap: 8px;
 }
+
+/* Agent call chain */
+.agent-call-chain {
+    padding: 12px 16px;
+    margin: 8px 0;
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    border-left: 3px solid var(--accent-color);
+}
+
+.agent-call-chain .chain-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.agent-call-chain .chain-path {
+    font-size: 14px;
+    color: var(--accent-color);
+}

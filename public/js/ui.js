@@ -153,6 +153,25 @@ const UI = {
         container.scrollTop = container.scrollHeight;
     },
 
+    // Display agent call chain
+    displayAgentCallChain(calls) {
+        const container = this.elements.chatMessages;
+
+        // Build call chain string
+        const chain = calls.map(call => call.targetAgent).join(' → ');
+        const chainHtml = `
+            <div class="agent-call-chain">
+                <div class="chain-label">调用链路</div>
+                <div class="chain-path">${chain}</div>
+            </div>
+        `;
+
+        container.insertAdjacentHTML('beforeend', chainHtml);
+
+        // Scroll to bottom
+        container.scrollTop = container.scrollHeight;
+    },
+
     showTypingIndicator() {
         const container = this.elements.chatMessages;
         const indicator = document.createElement('div');

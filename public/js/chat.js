@@ -87,6 +87,11 @@ const Chat = {
 
                                 // Refresh sessions list
                                 App.loadSessions();
+
+                                // Display agent call chain if exists
+                                if (data.agentCalls && data.agentCalls.calls && data.agentCalls.calls.length > 0) {
+                                    UI.displayAgentCallChain(data.agentCalls.calls);
+                                }
                             } else if (data.type === 'error') {
                                 throw new Error(data.error);
                             }
