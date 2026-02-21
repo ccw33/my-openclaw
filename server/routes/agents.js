@@ -42,6 +42,8 @@ router.post('/', async (req, res) => {
         const userId = req.session.userId;
         const { sessionId } = req.body;
 
+        console.log('[Agents] Register attempt:', { userId, sessionId });
+
         if (!sessionId) {
             return res.status(400).json({ error: 'sessionId required' });
         }
@@ -50,11 +52,15 @@ router.post('/', async (req, res) => {
         const sessionsDir = getUserSessionsDir(userId);
         const sessionPath = path.join(sessionsDir, `${sessionId}.json`);
 
+        console.log('[Agents] Session path:', sessionPath);
+        console.log('[Agents] Session exists:', fs.existsSync(sessionPath));
+
         if (!fs.existsSync(sessionPath)) {
             return res.status(404).json({ error: 'Session not found' });
         }
 
         const session = JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
+        console.log('[Agents] Session messages count:', session.messages ? session.messages.length : 0);
 
         if (!session.messages || session.messages.length === 0) {
             return res.status(400).json({ error: 'No messages in session' });
@@ -137,7 +143,7 @@ async function updateAllSessionCLAUDE_md(userId) {
 
 你可以通过以下agent来完成特定任务：
 
-${agentsList || '（暂无注册的Agent）'}
+${agentsList || ''}
 
 # 调用约定
 

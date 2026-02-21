@@ -91,20 +91,36 @@ router.post('/', (req, res) => {
 
 你可以通过以下agent来完成特定任务：
 
-${agentsList || '（暂无注册的Agent）'}
+${agentsList || ''}
 
 # 调用约定
 
 当需要调用子 agent 时：
-1. 从上方【主 Session ID】获取主 session 的 ID（所有调用都记录到这个 ID 的日志文件）
-2. 在主 session 的日志文件 \`../${sessionId}/agent-calls.json\` 中记录调用
-3. 格式（使用 echo 追加 JSON 行）：
-   - 调用前：echo '{"action":"call_start","callerId":"当前sessionId","targetAgent":"名称","targetSessionId":"目标sessionId","context":"调用上下文","timestamp":"ISO时间"}' >> ../{主SessionId}/agent-calls.json
-   - 调用完成后：echo '{"action":"call_end","status":"completed","result":"结果摘要"}' >> ../{主SessionId}/agent-calls.json
+1. 从上方【主 Session ID】获取主 session 的 ID
+2. 使用 curl 调用 API 记录调用日志：
+   - 调用前：
+     \`\`\`bash
+     curl -X POST http://localhost:3000/api/sessions/{主SessionId}/agent-calls \
+       -H "Content-Type: application/json" \
+       -d '{"action":"call_start","callerId":"{主SessionId}","targetAgent":"Agent名称","targetSessionId":"目标sessionId","context":"调用上下文"}'
+     \`\`\`
+   - 调用完成后：
+     \`\`\`bash
+     curl -X POST http://localhost:3000/api/sessions/{主SessionId}/agent-calls \
+       -H "Content-Type: application/json" \
+       -d '{"action":"call_end","callerId":"{主SessionId}","targetAgent":"Agent名称","targetSessionId":"目标sessionId","status":"completed","result":"结果摘要"}'
+     \`\`\`
 
-示例：
-  # 在主 session 目录执行（需要先 cd 到主 session 目录）
-  echo '{"action":"call_start","callerId":"aaa","targetAgent":"股票专家","targetSessionId":"bbb","context":"分析股票","timestamp":"2026-02-21T10:30:00Z"}' >> ../aaa/agent-calls.json
+示例（在主 session 目录执行）：
+  # 调用股票专家 agent
+  curl -X POST http://localhost:3000/api/sessions/aaa-bbb-ccc/agent-calls \
+    -H "Content-Type: application/json" \
+    -d '{"action":"call_start","callerId":"aaa-bbb-ccc","targetAgent":"股票专家","targetSessionId":"xxx-yyy-zzz","context":"分析股票"}'
+
+  # 调用完成后记录结果
+  curl -X POST http://localhost:3000/api/sessions/aaa-bbb-ccc/agent-calls \
+    -H "Content-Type: application/json" \
+    -d '{"action":"call_end","callerId":"aaa-bbb-ccc","targetAgent":"股票专家","targetSessionId":"xxx-yyy-zzz","status":"completed","result":"提供了详细的股票分析报告"}'
 `;
 
     fs.writeFileSync(path.join(projectDir, 'CLAUDE.md'), claudeMdContent);
@@ -209,6 +225,77 @@ router.put('/:id', (req, res) => {
 
     fs.writeFileSync(sessionPath, JSON.stringify(session, null, 2));
     res.json(session);
+});
+
+// Get agent calls for a session
+router.get('/:id/agent-calls', (req, res) => {
+    const userId = req.session.userId;
+    const sessionId = req.params.id;
+
+    const projectDir = getSessionProjectDir(userId, sessionId);
+    const agentCallsPath = path.join(projectDir, 'agent-calls.json');
+
+    if (!fs.existsSync(agentCallsPath)) {
+        return res.json({ mainSessionId: sessionId, calls: [] });
+    }
+
+    try {
+        const agentCalls = JSON.parse(fs.readFileSync(agentCallsPath, 'utf-8'));
+        res.json(agentCalls);
+    } catch (err) {
+        console.error('[Sessions] Error reading agent calls:', err);
+        res.json({ mainSessionId: sessionId, calls: [] });
+    }
+});
+
+// Log an agent call (for Claude to call via curl)
+router.post('/:id/agent-calls', (req, res) => {
+    const userId = req.session.userId;
+    const sessionId = req.params.id;
+    const { action, callerId, targetAgent, targetSessionId, context, status, result } = req.body;
+
+    const projectDir = getSessionProjectDir(userId, sessionId);
+    const agentCallsPath = path.join(projectDir, 'agent-calls.json');
+
+    let agentCalls = { mainSessionId: sessionId, calls: [] };
+
+    // Read existing or create new
+    if (fs.existsSync(agentCallsPath)) {
+        try {
+            agentCalls = JSON.parse(fs.readFileSync(agentCallsPath, 'utf-8'));
+        } catch (err) {
+            console.error('[Sessions] Error reading agent calls, creating new:', err);
+        }
+    }
+
+    // Add new call entry
+    const callEntry = {
+        action,
+        callerId,
+        targetAgent,
+        targetSessionId,
+        context,
+        status,
+        result,
+        timestamp: new Date().toISOString()
+    };
+
+    // Filter out undefined values
+    Object.keys(callEntry).forEach(key => {
+        if (callEntry[key] === undefined) delete callEntry[key];
+    });
+
+    agentCalls.calls.push(callEntry);
+
+    // Ensure directory exists
+    if (!fs.existsSync(projectDir)) {
+        fs.mkdirSync(projectDir, { recursive: true });
+    }
+
+    fs.writeFileSync(agentCallsPath, JSON.stringify(agentCalls, null, 2));
+
+    console.log('[Sessions] Agent call logged:', callEntry.action, '->', targetAgent);
+    res.json({ success: true, call: callEntry });
 });
 
 // Delete session

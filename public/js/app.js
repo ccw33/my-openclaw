@@ -111,7 +111,7 @@ const App = {
                     list.innerHTML = '';
 
                     if (agents.length === 0) {
-                        list.innerHTML = '<p style="text-align: center; color: var(--text-muted);">暂无注册的Agent</p>';
+                        list.innerHTML = '';
                     } else {
                         agents.forEach(agent => {
                             const card = document.createElement('div');
@@ -256,6 +256,16 @@ const App = {
                 for (const msg of session.messages) {
                     UI.renderMessage(msg);
                 }
+            }
+
+            // Load and display agent call chain
+            try {
+                const agentCalls = await API.getAgentCalls(sessionId);
+                if (agentCalls && agentCalls.calls && agentCalls.calls.length > 0) {
+                    UI.displayAgentCallChain(agentCalls.calls);
+                }
+            } catch (err) {
+                console.log('No agent calls for this session');
             }
         } catch (error) {
             console.error('Load session error:', error);

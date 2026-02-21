@@ -124,5 +124,11 @@ const API = {
             method: 'DELETE'
         });
         return res.json();
+    },
+
+    // Agent calls
+    async getAgentCalls(sessionId) {
+        const res = await fetch(`${this.baseUrl}/sessions/${sessionId}/agent-calls`);
+        return res.json();
     }
 };

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MyOpenClaw 是一个基于 Web 的 AI 聊天应用，使用 Claude Code CLI 作为后端引擎，提供类似 Cherry Studio 的 H5 聊天界面。
+MyOpenClaw 是一个基于 Web 的 AI 聊天应用，使用 Claude Code CLI 作为后端引擎，提供类似 Cherry Studio 的 H5 聊天界面。支持会话管理、Agent 创建、项目目录绑定等核心功能。
 
 ## Tech Stack
 
@@ -19,7 +19,12 @@ MyOpenClaw 是一个基于 Web 的 AI 聊天应用，使用 Claude Code CLI 作�
 ```bash
 # Start development server
 npm start
-# Server runs on http://localhost:3000
+
+# Run tests
+npm test
+
+# Run tests with coverage
+npm test:coverage
 ```
 
 ## Architecture
@@ -27,23 +32,70 @@ npm start
 ```
 my-openclaw/
 ├── server/
-│   ├── index.js           # Express server entry
+│   ├── index.js              # Express server entry
 │   ├── routes/
-│   │   ├── auth.js        # User registration/login
-│   │   ├── sessions.js   # Chat session CRUD
-│   │   └── chat.js       # Message handling + Claude CLI integration
-│   └── services/
-│       └── claude.js     # Claude Code CLI spawn wrapper
+│   │   ├── auth.js           # User registration/login
+│   │   ├── sessions.js       # Chat session CRUD
+│   │   ├── chat.js           # Message handling + Claude CLI integration
+│   │   └── agents.js         # Agent registration/management
+│   ├── services/
+│   │   ├── claude.js         # Claude Code CLI spawn wrapper
+│   │   └── agents.js         # Agent data persistence
+│   └── data/
+│       ├── users.json        # User credentials
+│       ├── agents.json       # Registered agents
+│       └── sessions/{userId}/ # Per-user session data
 ├── public/
-│   ├── index.html         # Main HTML
-│   ├── css/style.css      # Cherry Studio-like dark theme
+│   ├── index.html            # Main HTML
+│   ├── css/style.css        # Cherry Studio-like dark theme
 │   └── js/
-│       ├── app.js         # Main app logic
-│       ├── api.js         # API client
-│       ├── chat.js        # Chat handling
-│       └── ui.js          # UI rendering
-└── uploads/               # File attachments
+│       ├── app.js            # Main app logic
+│       ├── api.js            # API client
+│       ├── chat.js           # Chat handling
+│       └── ui.js              # UI rendering
+├── sessions/                  # Project directories for Claude CLI
+│   └── {userId}/{sessionId}/ # Per-session project workspace
+└── uploads/                   # File attachments
 ```
+
+## Key Features
+
+1. **User Authentication**: Registration/login with bcrypt password hashing
+2. **Session Management**: Create, list, delete chat sessions
+3. **Chat with Streaming**: SSE streaming for real-time AI responses
+4. **Agent System**: Convert sessions to reusable agents with auto-generated profiles
+5. **Project Directories**: Bind sessions to local project directories for context-aware assistance
+6. **CLAUDE.md Auto-generation**: Auto-generate session context files for Claude Code
+
+## API Endpoints
+
+- `POST /api/auth/register` - User registration
+- `POST /api/auth/login` - User login
+- `POST /api/auth/logout` - User logout
+- `GET /api/sessions` - List all sessions
+- `POST /api/sessions` - Create new session
+- `DELETE /api/sessions/:id` - Delete session
+- `POST /api/chat/message` - Send message (non-streaming)
+- `POST /api/chat/stream` - Send message (SSE streaming)
+- `GET /api/agents` - List user agents
+- `POST /api/agents` - Register a session as agent
+- `DELETE /api/agents/by-session/:sessionId` - Unregister agent
+
+## Data Storage
+
+- User data: `server/data/users.json`
+- Agents: `server/data/agents.json`
+- Sessions: `server/data/sessions/{userId}/{sessionId}.json`
+- Project workspaces: `sessions/{userId}/{sessionId}/`
+- File uploads: `uploads/{userId}/`
+
+## IMPORTANT: Data Directories
+
+**不要删除以下目录下的数据文件：**
+- `server/data/` - 包含所有用户账号和会话数据
+- `sessions/` - 包含每个会话的项目目录
+
+这些目录已被 `.gitignore` 忽略，但包含用户数据。删除后会导致用户账号丢失。
 
 ## Development Workflow (Superpowers)
 
@@ -55,6 +107,7 @@ This project uses Superpowers for development. All new features and bug fixes mu
 **writing-plans** - Activates with approved design. Breaks work into bite-sized tasks (2-5 minutes each). Every task has exact file paths, complete code, verification steps.
 **subagent-driven-development** or **executing-plans** - Activates with plan. Dispatches fresh subagent per task with two-stage review (spec compliance, then code quality), or executes in batches with human checkpoints.
 **test-driven-development** - Activates during implementation. Enforces RED-GREEN-REFACTOR: write failing test, watch it fail, write minimal code, watch it pass, commit. Deletes code written before tests.
+**e2e-testing** - Activates after implementation. Create e2e test to verify the feature works as expected. save the testing script for regression in the future.
 **requesting-code-review** - Activates between tasks. Reviews against plan, reports issues by severity. Critical issues block progress.
 **finishing-a-development-branch** - Activates when tasks complete. Verifies tests, presents options (merge/PR/keep/discard), cleans up worktree.
 
@@ -92,12 +145,7 @@ npx playwright test
 - Cleanup in `afterEach` to avoid test pollution
 
 **Debugging E2E:**
-Use webapp-testing skill for complex debugging:
-- Take screenshots: `page.screenshot(path='/tmp/debug.png')`
-- Inspect DOM: `page.content()`
-- Check console: `page.on("console", ...)`
-
-
+Use webapp-testing skill for complex debugging
 
 ### Skills Library
 
@@ -145,27 +193,3 @@ Use webapp-testing skill for complex debugging:
 - **YAGNI** - Remove unnecessary features from designs
 - **Incremental validation** - Get user approval after each design section
 - **RED-GREEN-REFACTOR** - Write failing test first, then make it pass, then improve
-
-## API Endpoints
-
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User login
-- `POST /api/auth/logout` - User logout
-- `GET /api/sessions` - List all sessions
-- `POST /api/sessions` - Create new session
-- `DELETE /api/sessions/:id` - Delete session
-- `POST /api/chat/stream` - Send message (SSE streaming)
-
-## Data Storage
-
-- User data: `server/data/users.json`
-- Sessions: `server/data/sessions/{userId}/{sessionId}.json`
-- File uploads: `uploads/{userId}/`
-
-## IMPORTANT: Data Directories
-
-**不要删除以下目录下的数据文件：**
-- `server/data/` - 包含所有用户账号和会话数据
-- `sessions/` - 包含每个会话的项目目录
-
-这些目录已被 `.gitignore` 忽略，但包含用户数据。删除后会导致用户账号丢失。

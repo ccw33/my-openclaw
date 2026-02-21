@@ -157,6 +157,11 @@ const UI = {
     displayAgentCallChain(calls) {
         const container = this.elements.chatMessages;
 
+        // Prevent duplicate display
+        if (container.querySelector('.agent-call-chain')) {
+            return;
+        }
+
         // Build call chain string
         const chain = calls.map(call => call.targetAgent).join(' → ');
         const chainHtml = `
