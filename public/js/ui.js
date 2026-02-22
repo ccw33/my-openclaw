@@ -213,44 +213,28 @@ const UI = {
         }
     },
 
+    // Initialize markdown-it with options
+    md: null,
+
+    initMarkdown() {
+        this.md = window.markdownit({
+            html: false,        // Disable HTML tags in source
+            linkify: true,     // Auto-convert URL to links
+            typographer: true, // Enable smart quotes and dashes
+            breaks: true       // Convert \n to <br>
+        });
+    },
+
     formatMarkdown(text) {
         if (!text) return '';
 
-        // Escape HTML
-        text = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        // Initialize markdown-it if not already done
+        if (!this.md) {
+            this.initMarkdown();
+        }
 
-        // Code blocks
-        text = text.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
-
-        // Inline code
-        text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
-
-        // Bold
-        text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-
-        // Italic
-        text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-
-        // Links
-        text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
-
-        // Lists
-        text = text.replace(/^- (.+)$/gm, '<li>$1</li>');
-        text = text.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
-
-        // Numbered lists
-        text = text.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
-
-        // Paragraphs
-        text = text.replace(/\n\n/g, '</p><p>');
-        text = '<p>' + text + '</p>';
-
-        // Clean up empty paragraphs
-        text = text.replace(/<p><\/p>/g, '');
-        text = text.replace(/<p>(<pre|<ul|<ol)/g, '$1');
-        text = text.replace(/(<\/pre>|<\/ul>|<\/ol>)<\/p>/g, '$1');
-
-        return text;
+        // Use markdown-it to render
+        return this.md.render(text);
     },
 
     setInputEnabled(enabled) {

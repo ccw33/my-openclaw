@@ -372,6 +372,7 @@ body {
     border-radius: 4px;
     font-family: 'Monaco', 'Menlo', monospace;
     font-size: 13px;
+    line-height: 1.5;
 }
 
 .message-content pre {
@@ -387,6 +388,41 @@ body {
     padding: 0;
 }
 
+/* Markdown links */
+.message-content a {
+    color: #4fc3f7;
+    text-decoration: none;
+}
+
+.message-content a:hover {
+    text-decoration: underline;
+}
+
+/* Markdown headers */
+.message-content h1, .message-content h2, .message-content h3 {
+    margin: 16px 0 8px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.message-content h1 { font-size: 1.5em; }
+.message-content h2 { font-size: 1.3em; }
+.message-content h3 { font-size: 1.1em; }
+
+/* Horizontal rule */
+.message-content hr {
+    border: none;
+    border-top: 1px solid #444;
+    margin: 16px 0;
+}
+
+/* Strikethrough */
+.message-content del {
+    color: #888;
+    text-decoration: line-through;
+}
+
+/* Markdown lists */
 .message-content ul, .message-content ol {
     margin: 12px 0;
     padding-left: 24px;
