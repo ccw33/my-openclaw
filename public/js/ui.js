@@ -131,6 +131,9 @@ const UI = {
             attachmentsDiv.className = 'message-attachments';
 
             message.attachments.forEach(att => {
+                // Skip attachments without required properties
+                if (!att.path || !att.filename) return;
+
                 const url = att.path.replace('uploads', '/uploads');
                 const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(att.filename);
 
@@ -146,10 +149,17 @@ const UI = {
                     fileLink.className = 'attachment-file';
                     fileLink.href = url;
                     fileLink.download = att.filename;
-                    fileLink.innerHTML = `
-                        <span class="file-icon">📄</span>
-                        <span class="file-name">${att.filename}</span>
-                    `;
+
+                    // Use DOM methods instead of innerHTML to prevent XSS
+                    const fileIcon = document.createElement('span');
+                    fileIcon.className = 'file-icon';
+                    fileIcon.textContent = '📄';
+                    const fileNameSpan = document.createElement('span');
+                    fileNameSpan.className = 'file-name';
+                    fileNameSpan.textContent = att.filename;
+                    fileLink.appendChild(fileIcon);
+                    fileLink.appendChild(fileNameSpan);
+
                     attachmentsDiv.appendChild(fileLink);
                 }
             });
