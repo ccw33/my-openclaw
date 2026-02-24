@@ -124,6 +124,39 @@ const UI = {
 
         div.appendChild(avatar);
         div.appendChild(content);
+
+        // Render attachments if present
+        if (message.attachments && message.attachments.length > 0) {
+            const attachmentsDiv = document.createElement('div');
+            attachmentsDiv.className = 'message-attachments';
+
+            message.attachments.forEach(att => {
+                const url = att.path.replace('uploads', '/uploads');
+                const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(att.filename);
+
+                if (isImage) {
+                    const img = document.createElement('img');
+                    img.className = 'attachment-thumb';
+                    img.src = url;
+                    img.alt = att.filename;
+                    img.onclick = () => this.showImagePreview(url);
+                    attachmentsDiv.appendChild(img);
+                } else {
+                    const fileLink = document.createElement('a');
+                    fileLink.className = 'attachment-file';
+                    fileLink.href = url;
+                    fileLink.download = att.filename;
+                    fileLink.innerHTML = `
+                        <span class="file-icon">📄</span>
+                        <span class="file-name">${att.filename}</span>
+                    `;
+                    attachmentsDiv.appendChild(fileLink);
+                }
+            });
+
+            div.appendChild(attachmentsDiv);
+        }
+
         container.appendChild(div);
 
         // Scroll to bottom
