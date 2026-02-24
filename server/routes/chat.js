@@ -40,6 +40,14 @@ router.use(requireAuth);
 // Send message with file attachments
 router.post('/message', upload.array('attachments', 5), async (req, res) => {
     try {
+        console.log('\n========== API REQUEST ==========');
+        console.log('[API] POST /api/chat/message');
+        console.log('[API] sessionId:', req.body.sessionId);
+        console.log('[API] message:', req.body.message?.substring(0, 100));
+        console.log('[API] files:', req.files?.map(f => f.originalname));
+
+
+
         const { sessionId, message } = req.body;
         const userId = req.session.userId;
         const files = req.files || [];
@@ -131,6 +139,12 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
 // Stream response (SSE)
 router.post('/stream', upload.array('attachments', 5), async (req, res) => {
     try {
+        console.log('\n========== API REQUEST ==========');
+        console.log('[API] POST /api/chat/stream');
+        console.log('[API] sessionId:', req.body.sessionId);
+        console.log('[API] message:', req.body.message?.substring(0, 100));
+        console.log('[API] files:', req.files?.map(f => f.originalname));
+
         const { sessionId, message } = req.body;
         const userId = req.session.userId;
         const files = req.files || [];

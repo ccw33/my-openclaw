@@ -15,6 +15,9 @@ const Chat = {
             content: message
         });
 
+        // Keep attachments reference before clearing
+        const attachmentsToSend = [...this.attachments];
+
         // Clear input and attachments
         UI.clearInput();
         this.attachments = [];
@@ -27,7 +30,7 @@ const Chat = {
 
         try {
             // Send to API with streaming
-            const response = await API.streamMessage(sessionId, message, this.attachments);
+            const response = await API.streamMessage(sessionId, message, attachmentsToSend);
 
             if (!response.ok) {
                 throw new Error('Failed to send message');

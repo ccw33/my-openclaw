@@ -52,10 +52,13 @@ class ClaudeService {
 
         prompt += `Current message: ${userMessage}`;
 
+        // Add attachment info for Claude to analyze
         if (attachments && attachments.length > 0) {
-            prompt += '\n\nAttachments:\n';
+            prompt += '\n\nPlease analyze the following attached files:\n';
             attachments.forEach(file => {
-                prompt += `- ${file.originalname} (${file.path})\n`;
+                // Use absolute path so Claude can find the file
+                const absPath = path.isAbsolute(file.path) ? file.path : path.resolve(file.path);
+                prompt += `- ${file.originalname}: ${absPath}\n`;
             });
         }
 
@@ -66,10 +69,21 @@ class ClaudeService {
     async sendMessage(userId, sessionId, userMessage, attachments = [], projectDir = null, onChunk) {
         const prompt = this.buildPrompt(userMessage, [], attachments);
 
-        console.log('[Claude] Running with stdin');
-
         // Determine working directory
         const cwd = projectDir || process.cwd();
+
+        // Build command string for logging
+        const cmdArgs = ['--print', '--dangerously-skip-permissions', '--continue'];
+        const cmdStr = `claude ${cmdArgs.join(' ')}`;
+
+        console.log('\n========== CLAUDE COMMAND ==========');
+        console.log('[Claude] Command:', cmdStr);
+        console.log('[Claude] Working dir:', cwd);
+        console.log('[Claude] Prompt:', prompt.substring(0, 200));
+        if (attachments.length > 0) {
+            console.log('[Claude] Attachments:', attachments.map(f => f.originalname));
+        }
+        console.log('=====================================\n');
 
         // Check if project directory exists
         if (projectDir && !fs.existsSync(projectDir)) {
@@ -80,11 +94,7 @@ class ClaudeService {
             let fullResponse = '';
             let errorOutput = '';
 
-            const claude = spawn(this.claudePath, [
-                '--print',
-                '--dangerously-skip-permissions',
-                '--continue'
-            ], {
+            const claude = spawn(this.claudePath, cmdArgs, {
                 cwd: cwd,
                 env: { ...process.env }
             });
@@ -135,21 +145,28 @@ class ClaudeService {
     sendMessageStream(userId, sessionId, userMessage, attachments = [], projectDir = null) {
         const prompt = this.buildPrompt(userMessage, [], attachments);
 
-        console.log('[Claude] Streaming with stdin');
-
         // Determine working directory
         const cwd = projectDir || process.cwd();
+
+        // Build command string for logging
+        const cmdArgs = ['--print', '--dangerously-skip-permissions', '--continue'];
+        const cmdStr = `claude ${cmdArgs.join(' ')}`;
+
+        console.log('\n========== CLAUDE COMMAND (STREAM) ==========');
+        console.log('[Claude] Command:', cmdStr);
+        console.log('[Claude] Working dir:', cwd);
+        console.log('[Claude] Prompt:', prompt.substring(0, 200));
+        if (attachments.length > 0) {
+            console.log('[Claude] Attachments:', attachments.map(f => f.originalname));
+        }
+        console.log('==============================================\n');
 
         // Check if project directory exists
         if (projectDir && !fs.existsSync(projectDir)) {
             throw new Error('项目目录不存在');
         }
 
-        const child = spawn(this.claudePath, [
-            '--print',
-            '--dangerously-skip-permissions',
-            '--continue'
-        ], {
+        const child = spawn(this.claudePath, cmdArgs, {
             cwd: cwd,
             env: { ...process.env }
         });
