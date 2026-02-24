@@ -30,6 +30,11 @@ const UI = {
 
     // Image preview modal
     initImagePreviewModal() {
+        // Check if modal already exists
+        if (document.getElementById('image-preview-modal')) {
+            return;
+        }
+
         const modal = document.createElement('div');
         modal.id = 'image-preview-modal';
         modal.className = 'image-preview-modal';
@@ -39,12 +44,13 @@ const UI = {
         // Close on click
         modal.addEventListener('click', () => this.hideImagePreview());
 
-        // Close on ESC
-        document.addEventListener('keydown', (e) => {
+        // Close on ESC - use named function so it can be removed if needed
+        const handleEscape = (e) => {
             if (e.key === 'Escape') {
                 this.hideImagePreview();
             }
-        });
+        };
+        document.addEventListener('keydown', handleEscape);
     },
 
     showImagePreview(url) {
