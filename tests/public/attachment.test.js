@@ -39,7 +39,6 @@ describe('UI Module - Attachments', () => {
     let UI;
 
     beforeAll(() => {
-        mockDOM();
         const fs = require('fs');
         const path = require('path');
         const uiCode = fs.readFileSync(path.join(__dirname, '../../public/js/ui.js'), 'utf8');
@@ -77,6 +76,91 @@ describe('UI Module - Attachments', () => {
             expect(thumb.src).toContain('/uploads/test.png');
         });
 
+        it('should render .jpg image attachment', () => {
+            UI.elements.chatMessages.innerHTML = '';
+            const message = {
+                role: 'user',
+                content: 'Check this jpg',
+                attachments: [
+                    { filename: 'photo.jpg', path: 'uploads/photo.jpg', size: 2048 }
+                ]
+            };
+
+            UI.renderMessage(message);
+
+            const thumb = document.querySelector('.attachment-thumb');
+            expect(thumb).toBeTruthy();
+            expect(thumb.src).toContain('/uploads/photo.jpg');
+        });
+
+        it('should render .jpeg image attachment', () => {
+            UI.elements.chatMessages.innerHTML = '';
+            const message = {
+                role: 'user',
+                content: 'Check this jpeg',
+                attachments: [
+                    { filename: 'image.jpeg', path: 'uploads/image.jpeg', size: 3072 }
+                ]
+            };
+
+            UI.renderMessage(message);
+
+            const thumb = document.querySelector('.attachment-thumb');
+            expect(thumb).toBeTruthy();
+            expect(thumb.src).toContain('/uploads/image.jpeg');
+        });
+
+        it('should render .gif image attachment', () => {
+            UI.elements.chatMessages.innerHTML = '';
+            const message = {
+                role: 'user',
+                content: 'Check this gif',
+                attachments: [
+                    { filename: 'animation.gif', path: 'uploads/animation.gif', size: 4096 }
+                ]
+            };
+
+            UI.renderMessage(message);
+
+            const thumb = document.querySelector('.attachment-thumb');
+            expect(thumb).toBeTruthy();
+            expect(thumb.src).toContain('/uploads/animation.gif');
+        });
+
+        it('should render .webp image attachment', () => {
+            UI.elements.chatMessages.innerHTML = '';
+            const message = {
+                role: 'user',
+                content: 'Check this webp',
+                attachments: [
+                    { filename: 'picture.webp', path: 'uploads/picture.webp', size: 5120 }
+                ]
+            };
+
+            UI.renderMessage(message);
+
+            const thumb = document.querySelector('.attachment-thumb');
+            expect(thumb).toBeTruthy();
+            expect(thumb.src).toContain('/uploads/picture.webp');
+        });
+
+        it('should render .bmp image attachment', () => {
+            UI.elements.chatMessages.innerHTML = '';
+            const message = {
+                role: 'user',
+                content: 'Check this bmp',
+                attachments: [
+                    { filename: 'bitmap.bmp', path: 'uploads/bitmap.bmp', size: 6144 }
+                ]
+            };
+
+            UI.renderMessage(message);
+
+            const thumb = document.querySelector('.attachment-thumb');
+            expect(thumb).toBeTruthy();
+            expect(thumb.src).toContain('/uploads/bitmap.bmp');
+        });
+
         it('should render file attachment with icon and name', () => {
             UI.elements.chatMessages.innerHTML = '';
             const message = {
@@ -93,6 +177,51 @@ describe('UI Module - Attachments', () => {
             expect(fileLink).toBeTruthy();
             const fileName = fileLink.querySelector('.file-name');
             expect(fileName.textContent).toBe('document.pdf');
+            // Verify href attribute has correct URL transformation
+            expect(fileLink.href).toContain('/uploads/document.pdf');
+        });
+
+        it('should transform URL path from uploads to /uploads', () => {
+            UI.elements.chatMessages.innerHTML = '';
+            const message = {
+                role: 'user',
+                content: 'Check this',
+                attachments: [
+                    { filename: 'test.png', path: 'uploads/test.png', size: 1024 }
+                ]
+            };
+
+            UI.renderMessage(message);
+
+            const thumb = document.querySelector('.attachment-thumb');
+            // Verify the path transformation: uploads -> /uploads
+            // Browser converts /uploads to http://localhost/uploads
+            expect(thumb.src).toContain('/uploads/test.png');
+            // Verify the URL starts with /uploads (not just contains uploads)
+            expect(thumb.src).toMatch(/^\S*\/uploads\/test\.png$/);
+        });
+
+        it('should render multiple attachments', () => {
+            UI.elements.chatMessages.innerHTML = '';
+            const message = {
+                role: 'user',
+                content: 'Check these files',
+                attachments: [
+                    { filename: 'image.png', path: 'uploads/image.png', size: 1024 },
+                    { filename: 'document.pdf', path: 'uploads/document.pdf', size: 2048 },
+                    { filename: 'photo.jpg', path: 'uploads/photo.jpg', size: 3072 }
+                ]
+            };
+
+            UI.renderMessage(message);
+
+            const thumbs = document.querySelectorAll('.attachment-thumb');
+            const files = document.querySelectorAll('.attachment-file');
+
+            // Should have 2 image thumbnails (png and jpg)
+            expect(thumbs.length).toBe(2);
+            // Should have 1 file link (pdf)
+            expect(files.length).toBe(1);
         });
 
         it('should not render attachments section when no attachments', () => {
