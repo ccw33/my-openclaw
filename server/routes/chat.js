@@ -18,14 +18,18 @@ function requireAuth(req, res, next) {
 // Configure multer for file uploads
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        const uploadsDir = path.join(__dirname, '../../uploads', req.session.userId);
+        const userId = req.session.userId || 'anonymous';
+        const uploadsDir = path.join(__dirname, '../../uploads', userId);
         if (!fs.existsSync(uploadsDir)) {
             fs.mkdirSync(uploadsDir, { recursive: true });
         }
         cb(null, uploadsDir);
     },
     filename: (req, file, cb) => {
-        const uniqueName = `${Date.now()}-${uuidv4()}-${file.originalname}`;
+        // Keep original filename (with timestamp to avoid conflicts)
+        // Decode from latin1 and re-encode to ensure UTF-8 handling
+        const originalName = Buffer.from(file.originalname, 'latin1').toString('utf8');
+        const uniqueName = `${Date.now()}-${uuidv4()}-${originalName}`;
         cb(null, uniqueName);
     }
 });
@@ -69,7 +73,8 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
             role: 'user',
             content: message,
             attachments: files.map(f => ({
-                filename: f.originalname,
+                // Fix UTF-8 filename encoding
+                filename: Buffer.from(f.originalname, 'latin1').toString('utf8'),
                 path: f.path,
                 size: f.size
             })),
@@ -112,15 +117,6 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
 
         session.updatedAt = new Date().toISOString();
         fs.writeFileSync(sessionPath, JSON.stringify(session, null, 2));
-
-        // Clean up uploaded files after processing
-        files.forEach(f => {
-            try {
-                fs.unlinkSync(f.path);
-            } catch (e) {
-                console.error('Error deleting file:', e);
-            }
-        });
 
         res.json({
             userMessage: userMsg,
@@ -173,7 +169,8 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
             role: 'user',
             content: message,
             attachments: files.map(f => ({
-                filename: f.originalname,
+                // Fix UTF-8 filename encoding
+                filename: Buffer.from(f.originalname, 'latin1').toString('utf8'),
                 path: f.path,
                 size: f.size
             })),
@@ -234,13 +231,6 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
             // Get agent call logs
             const claudeService = require('../services/claude');
             const agentCalls = claudeService.getAgentCalls(userId, sessionId);
-
-            // Clean up files
-            files.forEach(f => {
-                try {
-                    fs.unlinkSync(f.path);
-                } catch (e) {}
-            });
 
             res.write(`data: ${JSON.stringify({ type: 'done', message: aiMsg, agentCalls })}\n\n`);
             res.end();

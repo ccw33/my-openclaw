@@ -160,12 +160,14 @@ const UI = {
         avatar.className = 'message-avatar';
         avatar.textContent = message.role === 'user' ? '👤' : '🤖';
 
+        // Create a wrapper to keep content and attachments together
+        const contentWrapper = document.createElement('div');
+        contentWrapper.className = 'message-content-wrapper';
+
         const content = document.createElement('div');
         content.className = 'message-content';
         content.innerHTML = this.formatMarkdown(message.content);
-
-        div.appendChild(avatar);
-        div.appendChild(content);
+        contentWrapper.appendChild(content);
 
         // Render attachments if present
         if (message.attachments && message.attachments.length > 0) {
@@ -176,7 +178,22 @@ const UI = {
                 // Skip attachments without required properties
                 if (!att.path || !att.filename) return;
 
-                const url = att.path.replace('uploads', '/uploads');
+                // Convert server path to URL path
+                // Server path: /Users/.../uploads/userId/filename.png
+                // URL path: /uploads/userId/filename.png
+                // Also handle blob URLs (from URL.createObjectURL) and relative paths
+                let url = att.path;
+                if (url.startsWith('blob:')) {
+                    // Blob URL - keep as is
+                } else if (url.includes('uploads/')) {
+                    // Extract everything after 'uploads/'
+                    const idx = url.indexOf('uploads/');
+                    const relativePath = url.substring(idx);
+                    url = '/' + relativePath;
+                } else if (url.startsWith('uploads/')) {
+                    url = '/' + url;
+                }
+
                 const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(att.filename);
 
                 if (isImage) {
@@ -190,6 +207,8 @@ const UI = {
                     const fileLink = document.createElement('a');
                     fileLink.className = 'attachment-file';
                     fileLink.href = url;
+                    // Encode filename for proper download with non-ASCII characters
+                    // Use original filename for download attribute (not encoded)
                     fileLink.download = att.filename;
 
                     // Use DOM methods instead of innerHTML to prevent XSS
@@ -206,8 +225,11 @@ const UI = {
                 }
             });
 
-            div.appendChild(attachmentsDiv);
+            contentWrapper.appendChild(attachmentsDiv);
         }
+
+        div.appendChild(avatar);
+        div.appendChild(contentWrapper);
 
         container.appendChild(div);
 

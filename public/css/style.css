@@ -739,6 +739,12 @@ body {
     color: var(--accent-color);
 }
 
+/* Message Content Wrapper */
+.message-content-wrapper {
+    display: flex;
+    flex-direction: column;
+}
+
 /* Attachment Styles */
 .message-attachments {
     display: flex;

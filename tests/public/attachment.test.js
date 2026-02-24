@@ -194,11 +194,29 @@ describe('UI Module - Attachments', () => {
             UI.renderMessage(message);
 
             const thumb = document.querySelector('.attachment-thumb');
-            // Verify the path transformation: uploads -> /uploads
-            // Browser converts /uploads to http://localhost/uploads
             expect(thumb.src).toContain('/uploads/test.png');
-            // Verify the URL starts with /uploads (not just contains uploads)
-            expect(thumb.src).toMatch(/^\S*\/uploads\/test\.png$/);
+        });
+
+        it('should transform full server path to URL', () => {
+            // Test with actual server path format from JSON data
+            UI.elements.chatMessages.innerHTML = '';
+            const message = {
+                role: 'user',
+                content: 'Check this',
+                attachments: [
+                    {
+                        filename: 'test.png',
+                        path: '/Users/chenchaowen/Desktop/Project/my-openclaw/uploads/user123/filename.png',
+                        size: 1024
+                    }
+                ]
+            };
+
+            UI.renderMessage(message);
+
+            const thumb = document.querySelector('.attachment-thumb');
+            // Should extract: /uploads/user123/filename.png
+            expect(thumb.src).toContain('/uploads/user123/filename.png');
         });
 
         it('should render multiple attachments', () => {

@@ -9,14 +9,18 @@ const Chat = {
 
         const sessionId = App.currentSessionId;
 
-        // Add user message to UI immediately
-        UI.renderMessage({
-            role: 'user',
-            content: message
-        });
-
         // Keep attachments reference before clearing
         const attachmentsToSend = [...this.attachments];
+
+        // Add user message to UI immediately with attachments
+        UI.renderMessage({
+            role: 'user',
+            content: message,
+            attachments: attachmentsToSend.map(f => ({
+                filename: f.name,
+                path: URL.createObjectURL(f)
+            }))
+        });
 
         // Clear input and attachments
         UI.clearInput();
