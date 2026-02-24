@@ -753,10 +753,16 @@ body {
     border-radius: 8px;
     object-fit: cover;
     cursor: pointer;
-    transition: transform 0.2s ease;
+    transition: var(--transition);
 }
 
 .attachment-thumb:hover {
+    transform: scale(1.05);
+}
+
+.attachment-thumb:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
     transform: scale(1.05);
 }
 
@@ -768,12 +774,18 @@ body {
     background: rgba(0, 0, 0, 0.2);
     border-radius: 8px;
     cursor: pointer;
-    transition: background 0.2s ease;
+    transition: var(--transition);
     text-decoration: none;
     color: inherit;
 }
 
 .attachment-file:hover {
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.attachment-file:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
     background: rgba(0, 0, 0, 0.3);
 }
 
@@ -790,7 +802,7 @@ body {
 }
 
 /* Image Preview Modal */
-.image-preview-modal {
+.image-preview-modal[role="dialog"][aria-modal="true"] {
     display: none;
     position: fixed;
     top: 0;
