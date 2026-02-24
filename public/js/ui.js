@@ -24,6 +24,42 @@ const UI = {
             fileUpload: document.getElementById('file-upload'),
             attachmentsPreview: document.getElementById('attachments-preview')
         };
+
+        this.initImagePreviewModal();
+    },
+
+    // Image preview modal
+    initImagePreviewModal() {
+        const modal = document.createElement('div');
+        modal.id = 'image-preview-modal';
+        modal.className = 'image-preview-modal';
+        modal.innerHTML = '<img src="" alt="Preview">';
+        document.body.appendChild(modal);
+
+        // Close on click
+        modal.addEventListener('click', () => this.hideImagePreview());
+
+        // Close on ESC
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                this.hideImagePreview();
+            }
+        });
+    },
+
+    showImagePreview(url) {
+        const modal = document.getElementById('image-preview-modal');
+        if (modal) {
+            modal.querySelector('img').src = url;
+            modal.classList.add('active');
+        }
+    },
+
+    hideImagePreview() {
+        const modal = document.getElementById('image-preview-modal');
+        if (modal) {
+            modal.classList.remove('active');
+        }
     },
 
     showAuthModal() {
