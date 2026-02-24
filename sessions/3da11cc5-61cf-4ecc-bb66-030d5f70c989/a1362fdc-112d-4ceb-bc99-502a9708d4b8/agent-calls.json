@@ -1,0 +1,21 @@
+{
+  "mainSessionId": "a1362fdc-112d-4ceb-bc99-502a9708d4b8",
+  "calls": [
+    {
+      "action": "call_start",
+      "callerId": "a1362fdc-112d-4ceb-bc99-502a9708d4b8",
+      "targetAgent": "A股分析师",
+      "targetSessionId": "9ef293e4-4572-42af-9c58-71927f911045",
+      "context": "分析AI相关股票",
+      "timestamp": "2026-02-21T08:35:56.113Z"
+    },
+    {
+      "action": "call_start",
+      "callerId": "a1362fdc-112d-4ceb-bc99-502a9708d4b8",
+      "targetAgent": "A股分析师",
+      "targetSessionId": "9ef293e4-4572-42af-9c58-71927f911045",
+      "context": "分析AI相关股票",
+      "timestamp": "2026-02-21T08:36:20.607Z"
+    }
+  ]
+}

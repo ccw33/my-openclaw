@@ -10,10 +10,10 @@ logs
 *.log
 npm-debug.log*
 
-# Data
-server/data/
-sessions/
-uploads/
+# # Data
+# server/data/
+# sessions/
+# uploads/
 
 # IDE
 .vscode/

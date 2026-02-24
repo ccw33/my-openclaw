@@ -1,0 +1,39 @@
+{
+  "mainSessionId": "f1252c17-0cbf-4bc3-b9b8-fa778aebe2a9",
+  "calls": [
+    {
+      "action": "call_start",
+      "callerId": "f1252c17-0cbf-4bc3-b9b8-fa778aebe2a9",
+      "targetAgent": "股票专家",
+      "targetSessionId": "5bd53b26-08e4-4b88-9c73-bee606568fe9",
+      "context": "用户询问股票分析问题，需要专业分析",
+      "timestamp": "2026-02-20T18:15:00.000Z"
+    },
+    {
+      "action": "call_end",
+      "callerId": "f1252c17-0cbf-4bc3-b9b8-fa778aebe2a9",
+      "targetAgent": "股票专家",
+      "targetSessionId": "5bd53b26-08e4-4b88-9c73-bee606568fe9",
+      "status": "completed",
+      "result": "提供了详细的股票分析报告",
+      "timestamp": "2026-02-20T18:15:30.000Z"
+    },
+    {
+      "action": "call_start",
+      "callerId": "f1252c17-0cbf-4bc3-b9b8-fa778aebe2a9",
+      "targetAgent": "通用助手",
+      "targetSessionId": "3c9ded7a-cbd9-41cc-8229-0e691ebc4ad6",
+      "context": "需要JavaScript开发帮助",
+      "timestamp": "2026-02-20T18:16:00.000Z"
+    },
+    {
+      "action": "call_end",
+      "callerId": "f1252c17-0cbf-4bc3-b9b8-fa778aebe2a9",
+      "targetAgent": "通用助手",
+      "targetSessionId": "3c9ded7a-cbd9-41cc-8229-0e691ebc4ad6",
+      "status": "completed",
+      "result": "提供了JavaScript代码示例",
+      "timestamp": "2026-02-20T18:16:15.000Z"
+    }
+  ]
+}

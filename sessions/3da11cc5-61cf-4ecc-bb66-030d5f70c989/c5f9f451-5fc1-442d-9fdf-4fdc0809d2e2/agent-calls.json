@@ -1,0 +1,13 @@
+{
+  "mainSessionId": "c5f9f451-5fc1-442d-9fdf-4fdc0809d2e2",
+  "calls": [
+    {
+      "action": "call_start",
+      "callerId": "c5f9f451-5fc1-442d-9fdf-4fdc0809d2e2",
+      "targetAgent": "A股分析师",
+      "targetSessionId": "9ef293e4-4572-42af-9c58-71927f911045",
+      "context": "分析AI相关股票",
+      "timestamp": "2026-02-21T08:19:28.508Z"
+    }
+  ]
+}

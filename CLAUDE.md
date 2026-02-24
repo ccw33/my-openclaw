@@ -91,11 +91,12 @@ my-openclaw/
 
 ## IMPORTANT: Data Directories
 
-**不要删除以下目录下的数据文件：**
+**不要删除以下目录的任何数据文件（可以新增，不能删除）：**
 - `server/data/` - 包含所有用户账号和会话数据
 - `sessions/` - 包含每个会话的项目目录
+- `uploads/` - 包含用户上传的文件附件
 
-这些目录已被 `.gitignore` 忽略，但包含用户数据。删除后会导致用户账号丢失。
+这些目录已被 `.gitignore` 忽略，但包含用户数据。删除后会导致用户账号和会话丢失。开发测试时可新增数据，严禁删除已有数据。
 
 ## Development Workflow (Superpowers)
 

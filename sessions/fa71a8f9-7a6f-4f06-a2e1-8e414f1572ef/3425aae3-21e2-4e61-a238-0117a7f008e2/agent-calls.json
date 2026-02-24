@@ -1,0 +1,7 @@
+{
+  "mainSessionId": "3425aae3-21e2-4e61-a238-0117a7f008e2",
+  "calls": []
+}{"action":"call_start","callerId":"3425aae3-21e2-4e61-a238-0117a7f008e2","targetAgent":"A股分析师","targetSessionId":"9ef293e4-4572-42af-9c58-71927f911045","context":"分析白酒股票","timestamp":"2026-02-21T10:30:00Z"}
+{"action":"call_end","callerId":"3425aae3-21e2-a238-011-4e617a7f008e2","targetAgent":"A股分析师","targetSessionId":"9ef293e4-4572-42af-9c58-71927f911045","status":"completed","result":"白酒板块投资分析报告完成","timestamp":"2026-02-21T10:35:00Z"}
+{"action":"call_start","callerId":"3425aae3-21e2-4e61-a238-0117a7f008e2","targetAgent":"小红书运营","targetSessionId":"1c0a3d3e-fb91-454c-885f-50479ab98d77","context":"基于白酒板块分析写小红书笔记","timestamp":"2026-02-21T10:36:00Z"}
+{"action":"call_end","callerId":"3425aae3-21e2-4e61-a238-0117a7f008e2","targetAgent":"小红书运营","targetSessionId":"1c0a3d3e-fb91-454c-885f-50479ab98d77","status":"completed","result":"小红书笔记完成","timestamp":"2026-02-21T10:40:00Z"}

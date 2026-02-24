@@ -1,0 +1,23 @@
+{
+  "mainSessionId": "a1362fdc-112d-4ceb-bc99-502a9708d4b8",
+  "calls": [
+    {
+      "action": "call_end",
+      "callerId": "a1362fdc-112d-4ceb-bc99-502a9708d4b8",
+      "targetAgent": "A股分析师",
+      "targetSessionId": "9ef293e4-4572-42af-9c58-71927f911045",
+      "status": "completed",
+      "result": "提供了AI算力、AI应用、光模块等领域的股票分析，包括寒武纪、海光信息、中际旭创等标的",
+      "timestamp": "2026-02-21T08:39:37.819Z"
+    },
+    {
+      "action": "call_end",
+      "callerId": "a1362fdc-112d-4ceb-bc99-502a9708d4b8",
+      "targetAgent": "小红书运营",
+      "targetSessionId": "1c0a3d3e-fb91-454c-885f-50479ab98d77",
+      "status": "completed",
+      "result": "写成了一篇科普向小红书笔记，介绍了AI算力、AI应用、光模块三大方向的股票",
+      "timestamp": "2026-02-21T08:42:19.786Z"
+    }
+  ]
+}
