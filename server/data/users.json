@@ -10,5 +10,11 @@
     "username": "test",
     "password": "$2a$10$vDG9xNNmwtR1sOmX2Gyv9u6EDdOmLSMsuJzhDBMEpiiYveI28CMga",
     "createdAt": "2026-02-19T14:29:22.169Z"
+  },
+  {
+    "id": "c24d11f8-1e18-48ad-80e0-eec31992d187",
+    "username": "ccw",
+    "password": "$2a$10$CiWkOM8zBNJZrvfUxJYUNOkqobvENHvF/OxTrqIaB1Cc2.UJLHKkO",
+    "createdAt": "2026-02-25T09:12:57.374Z"
   }
 ]

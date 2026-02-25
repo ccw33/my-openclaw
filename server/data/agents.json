@@ -1,3 +1,13 @@
 {
-  "agents": []
+  "agents": [
+    {
+      "id": "7435c47f-1a7b-4875-9c88-3c42fe3b99f2",
+      "userId": "c24d11f8-1e18-48ad-80e0-eec31992d187",
+      "sessionId": "819cdb1f-7c26-4abe-a129-833e55519e83",
+      "sessionDir": "/Users/chenchaowen/Desktop/Project/my-openclaw/sessions/c24d11f8-1e18-48ad-80e0-eec31992d187/819cdb1f-7c26-4abe-a129-833e55519e83",
+      "name": "方法达人",
+      "capabilities": "精通Superpowers开发方法论，擅长设计优先、测试驱动和系统化调试",
+      "createdAt": "2026-02-25T10:49:21.518Z"
+    }
+  ]
 }

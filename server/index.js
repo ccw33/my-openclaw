@@ -5,6 +5,7 @@ const authRoutes = require('./routes/auth');
 const sessionsRoutes = require('./routes/sessions');
 const chatRoutes = require('./routes/chat');
 const agentsRoutes = require('./routes/agents');
+const logsRoutes = require('./routes/logs');
 
 const app = express();
 const HOST = process.env.HOST || '::'; // :: is IPv6 equivalent of 0.0.0.0
@@ -31,6 +32,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/sessions', sessionsRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/agents', agentsRoutes);
+app.use('/api/logs', logsRoutes);
 
 // Serve frontend
 app.get('*', (req, res) => {
