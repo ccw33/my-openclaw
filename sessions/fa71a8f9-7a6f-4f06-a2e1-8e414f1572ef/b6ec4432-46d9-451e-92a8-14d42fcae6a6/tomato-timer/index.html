@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>番茄时钟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        .container {
+            text-align: center;
+            padding: 40px;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            min-width: 320px;
+        }
+
+        .status {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding: 8px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .status.work {
+            background: #ffe5e5;
+            color: #e74c3c;
+        }
+
+        .status.rest {
+            background: #e5f7ee;
+            color: #27ae60;
+        }
+
+        .timer {
+            font-size: 80px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 20px 0;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
+        }
+
+        .tomato-count {
+            font-size: 18px;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            min-height: 30px;
+        }
+
+        .tomato-count span {
+            font-size: 28px;
+            margin: 0 2px;
+            vertical-align: middle;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 100px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-primary.paused {
+            background: #27ae60;
+        }
+
+        .btn-secondary {
+            background: #ecf0f1;
+            color: #2c3e50;
+        }
+
+        @media (max-width: 400px) {
+            .container {
+                margin: 20px;
+                padding: 30px 20px;
+            }
+            .timer {
+                font-size: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="status" class="status work">工作时间</div>
+        <div id="timer" class="timer">25:00</div>
+        <div id="tomatoCount" class="tomato-count">已完成 <span>🍅</span> 0 个番茄</div>
+        <div class="controls">
+            <button id="startBtn" class="btn btn-primary">开始</button>
+            <button id="resetBtn" class="btn btn-secondary">重置</button>
+        </div>
+    </div>
+
+    <script>
+        // 番茄时钟 JavaScript
+        const WORK_TIME = 25 * 60; // 25分钟
+        const REST_TIME = 5 * 60;  // 5分钟
+
+        let state = {
+            timeLeft: WORK_TIME,
+            isRunning: false,
+            isWork: true,
+            tomatoCount: parseInt(localStorage.getItem('tomatoCount') || '0')
+        };
+
+        let timerInterval = null;
+
+        // DOM 元素
+        const timerDisplay = document.getElementById('timer');
+        const statusDisplay = document.getElementById('status');
+        const tomatoCountDisplay = document.getElementById('tomatoCount');
+        const startBtn = document.getElementById('startBtn');
+
+        // 初始化显示
+        function init() {
+            updateDisplay();
+            renderTomatoCount();
+        }
+
+        // 更新时间显示
+        function updateDisplay() {
+            const minutes = Math.floor(state.timeLeft / 60);
+            const seconds = state.timeLeft % 60;
+            timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            statusDisplay.textContent = state.isWork ? '工作时间' : '休息时间';
+            statusDisplay.className = 'status ' + (state.isWork ? 'work' : 'rest');
+
+            startBtn.textContent = state.isRunning ? '暂停' : '开始';
+            startBtn.classList.toggle('paused', state.isRunning);
+        }
+
+        // 渲染番茄计数
+        function renderTomatoCount() {
+            const tomatoes = '🍅'.repeat(state.tomatoCount);
+            tomatoCountDisplay.innerHTML = `已完成 <span>${tomatoes}</span> ${state.tomatoCount} 个番茄`;
+        }
+
+        // 开始/暂停
+        function toggleTimer() {
+            if (state.isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            state.isRunning = true;
+            updateDisplay();
+            timerInterval = setInterval(() => {
+                state.timeLeft--;
+                updateDisplay();
+
+                if (state.timeLeft <= 0) {
+                    onTimerComplete();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            state.isRunning = false;
+            clearInterval(timerInterval);
+            updateDisplay();
+        }
+
+        // 重置
+        function resetTimer() {
+            pauseTimer();
+            state.timeLeft = state.isWork ? WORK_TIME : REST_TIME;
+            updateDisplay();
+        }
+
+        // 计时完成
+        function onTimerComplete() {
+            pauseTimer();
+            playNotificationSound();
+
+            if (state.isWork) {
+                state.tomatoCount++;
+                localStorage.setItem('tomatoCount', state.tomatoCount);
+                renderTomatoCount();
+            }
+
+            // 切换状态
+            state.isWork = !state.isWork;
+            state.timeLeft = state.isWork ? WORK_TIME : REST_TIME;
+            updateDisplay();
+        }
+
+        // 播放提示音
+        function playNotificationSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // 事件绑定
+        startBtn.addEventListener('click', toggleTimer);
+        document.getElementById('resetBtn').addEventListener('click', resetTimer);
+
+        // 初始化
+        init();
+    </script>
+</body>
+</html>
