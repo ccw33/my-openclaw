@@ -1,6 +1,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const paths = require('../config/paths');
 
 class ClaudeService {
     constructor() {
@@ -65,117 +66,144 @@ class ClaudeService {
         return prompt;
     }
 
-    // Send message to Claude Code CLI
-    async sendMessage(userId, sessionId, userMessage, attachments = [], projectDir = null, onChunk) {
-        const prompt = this.buildPrompt(userMessage, [], attachments);
+    // Get command arguments
+    _getCommandArgs(shouldContinue = true) {
+        const args = ['--print', '--dangerously-skip-permissions'];
+        if (shouldContinue) {
+            args.push('--continue');
+        }
+        return args;
+    }
 
-        // Determine working directory
-        const cwd = projectDir || process.cwd();
-
-        // Build command string for logging
-        const cmdArgs = ['--print', '--dangerously-skip-permissions', '--continue'];
+    // Build log string
+    _buildLogString(cmdArgs, cwd, prompt, attachments) {
         const cmdStr = `claude ${cmdArgs.join(' ')}`;
+        return {
+            cmd: cmdStr,
+            cwd: cwd,
+            prompt: prompt.substring(0, 200),
+            attachments: attachments ? attachments.map(f => f.originalname) : []
+        };
+    }
 
-        console.log('\n========== CLAUDE COMMAND ==========');
-        console.log('[Claude] Command:', cmdStr);
-        console.log('[Claude] Working dir:', cwd);
-        console.log('[Claude] Prompt:', prompt.substring(0, 200));
-        if (attachments.length > 0) {
-            console.log('[Claude] Attachments:', attachments.map(f => f.originalname));
-        }
-        console.log('=====================================\n');
-
-        // Check if project directory exists
-        if (projectDir && !fs.existsSync(projectDir)) {
-            throw new Error('项目目录不存在');
-        }
+    // Unified spawn handler
+    _spawnClaude(cmdArgs, prompt, cwd, options = {}) {
+        const {
+            onStdout = () => {},
+            onStderr = () => {},
+            timeout = 5 * 60 * 1000
+        } = options;
 
         return new Promise((resolve, reject) => {
             let fullResponse = '';
-            let errorOutput = '';
+            let killed = false;
 
-            const claude = spawn(this.claudePath, cmdArgs, {
+            const child = spawn(this.claudePath, cmdArgs, {
                 cwd: cwd,
                 env: { ...process.env }
             });
 
-            // Write prompt to stdin
-            claude.stdin.write(prompt);
-            claude.stdin.end();
+            child.stdin.write(prompt);
+            child.stdin.end();
 
-            claude.stdout.on('data', (data) => {
+            child.stdout.on('data', (data) => {
                 const text = data.toString();
                 fullResponse += text;
-                if (onChunk) {
-                    onChunk(text);
-                }
+                onStdout(text);
             });
 
-            claude.stderr.on('data', (data) => {
+            child.stderr.on('data', (data) => {
                 const text = data.toString();
-                // Skip info messages
                 if (!text.includes('Thinking') && !text.includes('Anthropic')) {
-                    errorOutput += text;
+                    onStderr(text);
                 }
             });
 
-            claude.on('close', (code) => {
+            const timer = setTimeout(() => {
+                if (!killed) {
+                    child.kill();
+                    if (fullResponse) {
+                        resolve(fullResponse);
+                    } else {
+                        reject(new Error('Request timed out'));
+                    }
+                }
+            }, timeout);
+
+            child.on('close', (code) => {
+                killed = true;
+                clearTimeout(timer);
                 console.log('[Claude] Closed with code:', code);
                 resolve(fullResponse);
             });
 
-            claude.on('error', (err) => {
-                console.error('[Claude] Error:', err);
+            child.on('error', (err) => {
+                killed = true;
+                clearTimeout(timer);
                 reject(err);
             });
+        });
+    }
 
-            // Timeout after 5 minutes
-            setTimeout(() => {
-                claude.kill();
-                if (fullResponse) {
-                    resolve(fullResponse);
-                } else {
-                    reject(new Error('Request timed out'));
-                }
-            }, 5 * 60 * 1000);
+    // Send message to Claude Code CLI
+    async sendMessage(userId, sessionId, userMessage, attachments = [], projectDir = null, onChunk) {
+        const prompt = this.buildPrompt(userMessage, [], attachments);
+        const cwd = projectDir || process.cwd();
+        const cmdArgs = this._getCommandArgs(true);
+
+        console.log('\n========== CLAUDE COMMAND ==========');
+        const logInfo = this._buildLogString(cmdArgs, cwd, prompt, attachments);
+        console.log('[Claude] Command:', logInfo.cmd);
+        console.log('[Claude] Working dir:', logInfo.cwd);
+        console.log('[Claude] Prompt:', logInfo.prompt);
+        if (logInfo.attachments.length > 0) {
+            console.log('[Claude] Attachments:', logInfo.attachments);
+        }
+        console.log('=====================================\n');
+
+        if (projectDir && !fs.existsSync(projectDir)) {
+            throw new Error('项目目录不存在');
+        }
+
+        return this._spawnClaude(cmdArgs, prompt, cwd, {
+            onStdout: (text) => {
+                if (onChunk) onChunk(text);
+            },
+            onStderr: (text) => {
+                console.error('[Claude] stderr:', text);
+            }
         });
     }
 
     // Send message with SSE streaming
     sendMessageStream(userId, sessionId, userMessage, attachments = [], projectDir = null) {
         const prompt = this.buildPrompt(userMessage, [], attachments);
-
-        // Determine working directory
         const cwd = projectDir || process.cwd();
-
-        // Build command string for logging
-        const cmdArgs = ['--print', '--dangerously-skip-permissions', '--continue'];
-        const cmdStr = `claude ${cmdArgs.join(' ')}`;
+        const cmdArgs = this._getCommandArgs(true);
 
         console.log('\n========== CLAUDE COMMAND (STREAM) ==========');
-        console.log('[Claude] Command:', cmdStr);
-        console.log('[Claude] Working dir:', cwd);
-        console.log('[Claude] Prompt:', prompt.substring(0, 200));
-        if (attachments.length > 0) {
-            console.log('[Claude] Attachments:', attachments.map(f => f.originalname));
+        const logInfo = this._buildLogString(cmdArgs, cwd, prompt, attachments);
+        console.log('[Claude] Command:', logInfo.cmd);
+        console.log('[Claude] Working dir:', logInfo.cwd);
+        console.log('[Claude] Prompt:', logInfo.prompt);
+        if (logInfo.attachments.length > 0) {
+            console.log('[Claude] Attachments:', logInfo.attachments);
         }
         console.log('==============================================\n');
 
-        // Check if project directory exists
         if (projectDir && !fs.existsSync(projectDir)) {
             throw new Error('项目目录不存在');
         }
+
+        let fullResponse = '';
 
         const child = spawn(this.claudePath, cmdArgs, {
             cwd: cwd,
             env: { ...process.env }
         });
 
-        // Write prompt to stdin
         child.stdin.write(prompt);
         child.stdin.end();
-
-        let fullResponse = '';
 
         child.stdout.on('data', (data) => {
             const text = data.toString();
@@ -184,7 +212,6 @@ class ClaudeService {
 
         child.stderr.on('data', (data) => {
             const text = data.toString();
-            // Skip thinking/info messages from stderr
             if (!text.includes('Thinking') && !text.includes('Anthropic')) {
                 fullResponse += text;
             }

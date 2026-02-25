@@ -4,6 +4,8 @@ const path = require('path');
 const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
 const claudeService = require('../services/claude');
+const sessionService = require('../services/session');
+const paths = require('../config/paths');
 
 const router = express.Router();
 
@@ -60,26 +62,11 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
             return res.status(400).json({ error: 'Message and session ID required' });
         }
 
-        // Load session
-        const sessionPath = path.join(__dirname, '../data/sessions', userId, `${sessionId}.json`);
-        if (!fs.existsSync(sessionPath)) {
-            return res.status(404).json({ error: 'Session not found' });
-        }
+        // Load session using service
+        const session = sessionService.loadSession(userId, sessionId);
 
-        const session = JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
-
-        // Add user message to history
-        const userMsg = {
-            role: 'user',
-            content: message,
-            attachments: files.map(f => ({
-                // Fix UTF-8 filename encoding
-                filename: Buffer.from(f.originalname, 'latin1').toString('utf8'),
-                path: f.path,
-                size: f.size
-            })),
-            timestamp: new Date().toISOString()
-        };
+        // Add user message to history using service
+        const userMsg = sessionService.buildUserMessage(message, files);
         session.messages.push(userMsg);
 
         // Update session title if it's the first message
@@ -88,10 +75,8 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
             session.title = title;
         }
 
-        // Get project directory
-        const projectDir = session.projectDir
-            ? path.join(__dirname, '../../sessions', userId, session.projectDir)
-            : null;
+        // Get project directory using paths config
+        const projectDir = paths.getWorkspacePath(userId, session.projectDir);
 
         // Verify project directory exists
         if (projectDir && !fs.existsSync(projectDir)) {
@@ -107,16 +92,12 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
             projectDir
         );
 
-        // Add AI response to history
-        const aiMsg = {
-            role: 'assistant',
-            content: aiResponse,
-            timestamp: new Date().toISOString()
-        };
+        // Add AI response to history using service
+        const aiMsg = sessionService.buildAssistantMessage(aiResponse);
         session.messages.push(aiMsg);
 
-        session.updatedAt = new Date().toISOString();
-        fs.writeFileSync(sessionPath, JSON.stringify(session, null, 2));
+        // Save session using service
+        sessionService.saveSession(session);
 
         res.json({
             userMessage: userMsg,
@@ -154,37 +135,18 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
         res.setHeader('Cache-Control', 'no-cache');
         res.setHeader('Connection', 'keep-alive');
 
-        // Load session
-        const sessionPath = path.join(__dirname, '../data/sessions', userId, `${sessionId}.json`);
-        if (!fs.existsSync(sessionPath)) {
-            res.write(`data: ${JSON.stringify({ error: 'Session not found' })}\n\n`);
-            res.end();
-            return;
-        }
+        // Load session using service
+        const session = sessionService.loadSession(userId, sessionId);
 
-        const session = JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
-
-        // Add user message to history
-        const userMsg = {
-            role: 'user',
-            content: message,
-            attachments: files.map(f => ({
-                // Fix UTF-8 filename encoding
-                filename: Buffer.from(f.originalname, 'latin1').toString('utf8'),
-                path: f.path,
-                size: f.size
-            })),
-            timestamp: new Date().toISOString()
-        };
+        // Add user message to history using service
+        const userMsg = sessionService.buildUserMessage(message, files);
         session.messages.push(userMsg);
 
         // Send user message confirmation
         res.write(`data: ${JSON.stringify({ type: 'user', message: userMsg })}\n\n`);
 
-        // Get project directory
-        const projectDir = session.projectDir
-            ? path.join(__dirname, '../../sessions', userId, session.projectDir)
-            : null;
+        // Get project directory using paths config
+        const projectDir = paths.getWorkspacePath(userId, session.projectDir);
 
         // Verify project directory exists
         if (projectDir && !fs.existsSync(projectDir)) {
@@ -217,16 +179,12 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
         });
 
         stream.on('close', async () => {
-            // Add AI response to history
-            const aiMsg = {
-                role: 'assistant',
-                content: fullResponse,
-                timestamp: new Date().toISOString()
-            };
+            // Add AI response to history using service
+            const aiMsg = sessionService.buildAssistantMessage(fullResponse);
             session.messages.push(aiMsg);
-            session.updatedAt = new Date().toISOString();
 
-            fs.writeFileSync(sessionPath, JSON.stringify(session, null, 2));
+            // Save session using service
+            sessionService.saveSession(session);
 
             // Get agent call logs
             const claudeService = require('../services/claude');

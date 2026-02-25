@@ -39,6 +39,10 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
+// Error handling
+const errorHandler = require('./middleware/errorHandler');
+app.use(errorHandler);
+
 app.listen(PORT, HOST, () => {
     console.log(`MyOpenClaw server running on http://${HOST}:${PORT}`);
 });
