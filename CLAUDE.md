@@ -97,6 +97,7 @@ my-openclaw/
 - `uploads/` - 包含用户上传的文件附件
 
 这些目录已被 `.gitignore` 忽略，但包含用户数据。删除后会导致用户账号和会话丢失。开发测试时可新增数据，严禁删除已有数据。
+直接使用这个账号做开发测试：账号：test, 密码：test
 
 ## Development Workflow (Superpowers)
 
