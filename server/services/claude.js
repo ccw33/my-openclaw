@@ -91,7 +91,7 @@ class ClaudeService {
         const {
             onStdout = () => {},
             onStderr = () => {},
-            timeout = 5 * 60 * 1000
+            timeout = 0 // 0 = no timeout
         } = options;
 
         return new Promise((resolve, reject) => {
@@ -119,16 +119,19 @@ class ClaudeService {
                 }
             });
 
-            const timer = setTimeout(() => {
-                if (!killed) {
-                    child.kill();
-                    if (fullResponse) {
-                        resolve(fullResponse);
-                    } else {
-                        reject(new Error('Request timed out'));
+            let timer;
+            if (timeout > 0) {
+                timer = setTimeout(() => {
+                    if (!killed) {
+                        child.kill();
+                        if (fullResponse) {
+                            resolve(fullResponse);
+                        } else {
+                            reject(new Error('Request timed out'));
+                        }
                     }
-                }
-            }, timeout);
+                }, timeout);
+            }
 
             child.on('close', (code) => {
                 killed = true;
@@ -150,6 +153,12 @@ class ClaudeService {
         const prompt = this.buildPrompt(userMessage, [], attachments);
         const sessionDir = paths.getSessionDir(userId, sessionId);
         const cwd = projectDir || sessionDir;
+
+        // Ensure session directory exists
+        if (!fs.existsSync(cwd)) {
+            fs.mkdirSync(cwd, { recursive: true });
+        }
+
         const cmdArgs = this._getCommandArgs(true);
 
         // Log Claude request
@@ -191,8 +200,14 @@ class ClaudeService {
         const prompt = this.buildPrompt(userMessage, [], attachments);
         const sessionDir = paths.getSessionDir(userId, sessionId);
         const cwd = projectDir || sessionDir;
-        // Don't use --continue in streaming mode (not supported)
-        const cmdArgs = this._getCommandArgs(false);
+
+        // Ensure session directory exists
+        if (!fs.existsSync(cwd)) {
+            fs.mkdirSync(cwd, { recursive: true });
+        }
+
+        // Use --continue for conversation context (was previously disabled)
+        const cmdArgs = this._getCommandArgs(true);
 
         // Log Claude request
         const logInfo = this._buildLogString(cmdArgs, cwd, prompt, attachments);
@@ -221,6 +236,7 @@ class ClaudeService {
             env: { ...process.env }
         });
 
+        console.log('[Claude] Starting stream...');
         child.stdin.write(prompt);
         child.stdin.end();
 
