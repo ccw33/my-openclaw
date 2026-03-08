@@ -26,9 +26,11 @@ function loadSession(userId, sessionId) {
 
 /**
  * 保存 session
+ * @param {string} userId - 用户 ID
+ * @param {object} session - session 对象
  */
-function saveSession(session) {
-    const sessionPath = paths.getSessionPath(session.userId, session.id);
+function saveSession(userId, session) {
+    const sessionPath = paths.getSessionPath(userId, session.id);
     const sessionDir = path.dirname(sessionPath);
 
     if (!fs.existsSync(sessionDir)) {

@@ -3,6 +3,7 @@ const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
 const agentsService = require('../services/agents');
+const logger = require('../services/logger');
 
 const router = express.Router();
 
@@ -121,6 +122,20 @@ ${agentsList || ''}
   curl -X POST http://localhost:3000/api/sessions/aaa-bbb-ccc/agent-calls \
     -H "Content-Type: application/json" \
     -d '{"action":"call_end","callerId":"aaa-bbb-ccc","targetAgent":"股票专家","targetSessionId":"xxx-yyy-zzz","status":"completed","result":"提供了详细的股票分析报告"}'
+
+# 问题排查
+
+当用户遇到问题需要排查时（如用户说"帮我看看为什么出错了"、"帮我排查问题"等），请使用 problem-solver skill：
+
+1. 读取当前 session 目录下的日志文件（logs/目录下）
+2. 分析错误原因
+3. 提出修复方案并询问用户是否同意
+4. 用户同意后执行修复并重启服务
+
+日志文件位于当前目录的 logs/ 子目录下：
+- error-YYYY-MM-DD.log - 错误日志
+- api-YYYY-MM-DD.log - API 请求/响应日志
+- claude-YYYY-MM-DD.log - Claude Code 输出日志
 `;
 
     fs.writeFileSync(path.join(projectDir, 'CLAUDE.md'), claudeMdContent);

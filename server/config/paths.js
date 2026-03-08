@@ -22,5 +22,9 @@ module.exports = {
     getWorkspacePath(userId, projectDir) {
         if (!projectDir) return null;
         return path.join(WORKSPACE_DIR, userId, projectDir);
+    },
+
+    getSessionDir(userId, sessionId) {
+        return path.join(WORKSPACE_DIR, userId, sessionId);
     }
 };

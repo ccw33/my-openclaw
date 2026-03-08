@@ -2,6 +2,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const paths = require('../config/paths');
+const logger = require('./logger');
 
 class ClaudeService {
     constructor() {
@@ -150,9 +151,15 @@ class ClaudeService {
         const prompt = this.buildPrompt(userMessage, [], attachments);
         const cwd = projectDir || process.cwd();
         const cmdArgs = this._getCommandArgs(true);
+        const sessionDir = paths.getSessionDir(userId, sessionId);
+
+        // Log Claude request
+        const logInfo = this._buildLogString(cmdArgs, cwd, prompt, attachments);
+        logger.claude(sessionDir, `Command: ${logInfo.cmd}`, 'request');
+        logger.claude(sessionDir, `Working dir: ${logInfo.cwd}`, 'request');
+        logger.claude(sessionDir, `Prompt: ${logInfo.prompt}`, 'request');
 
         console.log('\n========== CLAUDE COMMAND ==========');
-        const logInfo = this._buildLogString(cmdArgs, cwd, prompt, attachments);
         console.log('[Claude] Command:', logInfo.cmd);
         console.log('[Claude] Working dir:', logInfo.cwd);
         console.log('[Claude] Prompt:', logInfo.prompt);
@@ -162,27 +169,38 @@ class ClaudeService {
         console.log('=====================================\n');
 
         if (projectDir && !fs.existsSync(projectDir)) {
+            logger.error(sessionDir, new Error('Project directory not found'), { projectDir });
             throw new Error('项目目录不存在');
         }
 
         return this._spawnClaude(cmdArgs, prompt, cwd, {
             onStdout: (text) => {
+                logger.claude(sessionDir, text, 'stdout');
                 if (onChunk) onChunk(text);
             },
             onStderr: (text) => {
-                console.error('[Claude] stderr:', text);
+                if (!text.includes('Thinking') && !text.includes('Anthropic')) {
+                    logger.claude(sessionDir, text, 'stderr');
+                    console.error('[Claude] stderr:', text);
+                }
             }
         });
     }
 
     // Send message with SSE streaming
-    sendMessageStream(userId, sessionId, userMessage, attachments = [], projectDir = null) {
+    sendMessageStream(userId, sessionId, userMessage, attachments = [], projectDir = null, requestId = null) {
         const prompt = this.buildPrompt(userMessage, [], attachments);
         const cwd = projectDir || process.cwd();
         const cmdArgs = this._getCommandArgs(true);
+        const sessionDir = paths.getSessionDir(userId, sessionId);
+
+        // Log Claude request
+        const logInfo = this._buildLogString(cmdArgs, cwd, prompt, attachments);
+        logger.claude(sessionDir, `Command (stream): ${logInfo.cmd}`, 'request');
+        logger.claude(sessionDir, `Working dir: ${logInfo.cwd}`, 'request');
+        logger.claude(sessionDir, `Prompt: ${logInfo.prompt}`, 'request');
 
         console.log('\n========== CLAUDE COMMAND (STREAM) ==========');
-        const logInfo = this._buildLogString(cmdArgs, cwd, prompt, attachments);
         console.log('[Claude] Command:', logInfo.cmd);
         console.log('[Claude] Working dir:', logInfo.cwd);
         console.log('[Claude] Prompt:', logInfo.prompt);
@@ -192,6 +210,7 @@ class ClaudeService {
         console.log('==============================================\n');
 
         if (projectDir && !fs.existsSync(projectDir)) {
+            logger.error(sessionDir, new Error('Project directory not found'), { projectDir });
             throw new Error('项目目录不存在');
         }
 
@@ -208,12 +227,16 @@ class ClaudeService {
         child.stdout.on('data', (data) => {
             const text = data.toString();
             fullResponse += text;
+            logger.claude(sessionDir, text, 'stdout');
+            process.stdout.write(text);
         });
 
         child.stderr.on('data', (data) => {
             const text = data.toString();
             if (!text.includes('Thinking') && !text.includes('Anthropic')) {
                 fullResponse += text;
+                logger.claude(sessionDir, text, 'stderr');
+                process.stderr.write(text);
             }
         });
 
@@ -222,9 +245,13 @@ class ClaudeService {
             response: new Promise((resolve, reject) => {
                 child.on('close', (code) => {
                     console.log('[Claude stream] Closed:', code);
+                    logger.claude(sessionDir, `Stream closed with code: ${code}`, 'close');
                     resolve(fullResponse);
                 });
-                child.on('error', reject);
+                child.on('error', (err) => {
+                    logger.error(sessionDir, err, { type: 'stream_error' });
+                    reject(err);
+                });
             })
         };
     }

@@ -6,6 +6,7 @@ const { v4: uuidv4 } = require('uuid');
 const claudeService = require('../services/claude');
 const sessionService = require('../services/session');
 const paths = require('../config/paths');
+const logger = require('../services/logger');
 
 const router = express.Router();
 
@@ -45,25 +46,29 @@ router.use(requireAuth);
 
 // Send message with file attachments
 router.post('/message', upload.array('attachments', 5), async (req, res) => {
+    const requestId = uuidv4();
+    const timer = logger.timer();
+
     try {
-        console.log('\n========== API REQUEST ==========');
-        console.log('[API] POST /api/chat/message');
-        console.log('[API] sessionId:', req.body.sessionId);
-        console.log('[API] message:', req.body.message?.substring(0, 100));
-        console.log('[API] files:', req.files?.map(f => f.originalname));
-
-
-
         const { sessionId, message } = req.body;
         const userId = req.session.userId;
         const files = req.files || [];
+        const sessionDir = paths.getSessionDir(userId, sessionId);
+
+        // Log API request
+        timer.stage('start');
+        logger.api(sessionDir, 'POST', '/api/chat/message', { message: message?.substring(0, 200), files: files.map(f => f.originalname) }, null, requestId);
 
         if (!message || !sessionId) {
+            logger.error(sessionDir, new Error('Missing message or sessionId'), { sessionId: !!sessionId, hasMessage: !!message }, requestId);
             return res.status(400).json({ error: 'Message and session ID required' });
         }
 
+        timer.stage('validate');
+
         // Load session using service
         const session = sessionService.loadSession(userId, sessionId);
+        timer.stage('load_session');
 
         // Add user message to history using service
         const userMsg = sessionService.buildUserMessage(message, files);
@@ -80,8 +85,11 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
 
         // Verify project directory exists
         if (projectDir && !fs.existsSync(projectDir)) {
+            logger.error(sessionDir, new Error('Project directory not found'), { projectDir }, requestId);
             return res.status(404).json({ error: '项目目录不存在' });
         }
+
+        timer.stage('prepare');
 
         // Get AI response
         const aiResponse = await claudeService.sendMessage(
@@ -91,13 +99,20 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
             files,
             projectDir
         );
+        timer.stage('claude_call');
 
         // Add AI response to history using service
         const aiMsg = sessionService.buildAssistantMessage(aiResponse);
         session.messages.push(aiMsg);
 
         // Save session using service
-        sessionService.saveSession(session);
+        sessionService.saveSession(userId, session);
+        timer.stage('save_session');
+
+        // Log timing
+        const stages = timer.getStages();
+        const total = timer.getTotal();
+        logger.api(sessionDir, 'POST', '/api/chat/message', null, { stages, totalDuration: total }, 200, requestId);
 
         res.json({
             userMessage: userMsg,
@@ -108,27 +123,32 @@ router.post('/message', upload.array('attachments', 5), async (req, res) => {
             }
         });
     } catch (error) {
-        console.error('Chat error:', error);
+        logger.error(sessionDir, error, { endpoint: '/api/chat/message' }, requestId);
         res.status(500).json({ error: error.message || 'Failed to get response' });
     }
 });
 
 // Stream response (SSE)
 router.post('/stream', upload.array('attachments', 5), async (req, res) => {
-    try {
-        console.log('\n========== API REQUEST ==========');
-        console.log('[API] POST /api/chat/stream');
-        console.log('[API] sessionId:', req.body.sessionId);
-        console.log('[API] message:', req.body.message?.substring(0, 100));
-        console.log('[API] files:', req.files?.map(f => f.originalname));
+    const requestId = uuidv4();
+    const timer = logger.timer();
 
+    try {
         const { sessionId, message } = req.body;
         const userId = req.session.userId;
         const files = req.files || [];
+        const sessionDir = paths.getSessionDir(userId, sessionId);
+
+        // Log API request
+        timer.stage('start');
+        logger.api(sessionDir, 'POST', '/api/chat/stream', { message: message?.substring(0, 200), files: files.map(f => f.originalname) }, null, requestId);
 
         if (!message || !sessionId) {
+            logger.error(sessionDir, new Error('Missing message or sessionId'), { sessionId: !!sessionId, hasMessage: !!message }, requestId);
             return res.status(400).json({ error: 'Message and session ID required' });
         }
+
+        timer.stage('validate');
 
         // Set headers for SSE
         res.setHeader('Content-Type', 'text/event-stream');
@@ -137,6 +157,7 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
 
         // Load session using service
         const session = sessionService.loadSession(userId, sessionId);
+        timer.stage('load_session');
 
         // Add user message to history using service
         const userMsg = sessionService.buildUserMessage(message, files);
@@ -150,10 +171,13 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
 
         // Verify project directory exists
         if (projectDir && !fs.existsSync(projectDir)) {
+            logger.error(sessionDir, new Error('Project directory not found'), { projectDir }, requestId);
             res.write(`data: ${JSON.stringify({ error: '项目目录不存在' })}\n\n`);
             res.end();
             return;
         }
+
+        timer.stage('prepare');
 
         // Get AI response with streaming
         const { stream, response } = claudeService.sendMessageStream(
@@ -161,8 +185,10 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
             sessionId,
             message,
             files,
-            projectDir
+            projectDir,
+            requestId
         );
+        timer.stage('claude_stream_start');
 
         let fullResponse = '';
 
@@ -179,28 +205,41 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
         });
 
         stream.on('close', async () => {
+            timer.stage('claude_stream_end');
+
             // Add AI response to history using service
             const aiMsg = sessionService.buildAssistantMessage(fullResponse);
             session.messages.push(aiMsg);
 
+            // Ensure session has id
+            if (!session.id) {
+                session.id = sessionId;
+            }
+
             // Save session using service
-            sessionService.saveSession(session);
+            sessionService.saveSession(userId, session);
+            timer.stage('save_session');
 
             // Get agent call logs
-            const claudeService = require('../services/claude');
             const agentCalls = claudeService.getAgentCalls(userId, sessionId);
+
+            // Log timing
+            const stages = timer.getStages();
+            const total = timer.getTotal();
+            logger.api(sessionDir, 'POST', '/api/chat/stream', null, { stages, totalDuration: total }, 200, requestId);
 
             res.write(`data: ${JSON.stringify({ type: 'done', message: aiMsg, agentCalls })}\n\n`);
             res.end();
         });
 
         stream.on('error', (error) => {
+            logger.error(sessionDir, error, { type: 'stream_error' }, requestId);
             res.write(`data: ${JSON.stringify({ type: 'error', error: error.message })}\n\n`);
             res.end();
         });
 
     } catch (error) {
-        console.error('Stream error:', error);
+        logger.error(sessionDir, error, { endpoint: '/api/chat/stream' }, requestId);
         res.write(`data: ${JSON.stringify({ type: 'error', error: error.message })}\n\n`);
         res.end();
     }
