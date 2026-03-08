@@ -2,9 +2,10 @@ const express = require('express');
 const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
+const paths = require('../config/paths');
 
 const router = express.Router();
-const logsFile = path.join(__dirname, '../data/logs.json');
+const logsFile = path.join(paths.DATA_DIR, 'logs.json');
 
 // Ensure logs file exists
 if (!fs.existsSync(logsFile)) {

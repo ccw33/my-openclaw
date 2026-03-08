@@ -22,7 +22,7 @@ function requireAuth(req, res, next) {
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
         const userId = req.session.userId || 'anonymous';
-        const uploadsDir = path.join(__dirname, '../../uploads', userId);
+        const uploadsDir = paths.getUploadPath(userId);
         if (!fs.existsSync(uploadsDir)) {
             fs.mkdirSync(uploadsDir, { recursive: true });
         }

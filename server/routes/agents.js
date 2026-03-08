@@ -4,6 +4,7 @@ const agentsService = require('../services/agents');
 const claudeService = require('../services/claude');
 const fs = require('fs');
 const path = require('path');
+const paths = require('../config/paths');
 
 // Middleware to check auth
 function requireAuth(req, res, next) {
@@ -17,12 +18,12 @@ router.use(requireAuth);
 
 // Get user sessions directory
 function getUserSessionsDir(userId) {
-    return path.join(__dirname, '../data/sessions', userId);
+    return path.join(paths.SESSIONS_DIR, userId);
 }
 
 // Get user project directory base
 function getUserProjectDir(userId) {
-    return path.join(__dirname, '../../sessions', userId);
+    return path.join(paths.WORKSPACE_DIR, userId);
 }
 
 // Get all agents for current user

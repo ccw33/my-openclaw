@@ -7,12 +7,11 @@ const logger = require('./logger');
 class ClaudeService {
     constructor() {
         this.claudePath = 'claude'; // Assumes claude is in PATH
-        this.defaultSessionDir = path.join(__dirname, '../../sessions');
     }
 
     // Get session history
     getSessionHistory(userId, sessionId) {
-        const sessionPath = path.join(__dirname, '../data/sessions', userId, `${sessionId}.json`);
+        const sessionPath = paths.getSessionPath(userId, sessionId);
         if (!fs.existsSync(sessionPath)) {
             return [];
         }
@@ -27,7 +26,7 @@ class ClaudeService {
 
     // Get agent call logs for a session
     getAgentCalls(userId, mainSessionId) {
-        const agentCallsPath = path.join(__dirname, '../../sessions', userId, mainSessionId, 'agent-calls.json');
+        const agentCallsPath = path.join(paths.getSessionDir(userId, mainSessionId), 'agent-calls.json');
         if (!fs.existsSync(agentCallsPath)) {
             return { mainSessionId, calls: [] };
         }
@@ -149,9 +148,9 @@ class ClaudeService {
     // Send message to Claude Code CLI
     async sendMessage(userId, sessionId, userMessage, attachments = [], projectDir = null, onChunk) {
         const prompt = this.buildPrompt(userMessage, [], attachments);
-        const cwd = projectDir || process.cwd();
-        const cmdArgs = this._getCommandArgs(true);
         const sessionDir = paths.getSessionDir(userId, sessionId);
+        const cwd = projectDir || sessionDir;
+        const cmdArgs = this._getCommandArgs(true);
 
         // Log Claude request
         const logInfo = this._buildLogString(cmdArgs, cwd, prompt, attachments);
@@ -190,9 +189,9 @@ class ClaudeService {
     // Send message with SSE streaming
     sendMessageStream(userId, sessionId, userMessage, attachments = [], projectDir = null, requestId = null) {
         const prompt = this.buildPrompt(userMessage, [], attachments);
-        const cwd = projectDir || process.cwd();
-        const cmdArgs = this._getCommandArgs(true);
         const sessionDir = paths.getSessionDir(userId, sessionId);
+        const cwd = projectDir || sessionDir;
+        const cmdArgs = this._getCommandArgs(true);
 
         // Log Claude request
         const logInfo = this._buildLogString(cmdArgs, cwd, prompt, attachments);

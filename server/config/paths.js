@@ -1,9 +1,12 @@
 const path = require('path');
+const os = require('os');
 
-const DATA_DIR = path.join(__dirname, '../data');
+const HOME_DIR = os.homedir();
+
+const DATA_DIR = path.join(HOME_DIR, '.my-openclaw', 'data');
 const SESSIONS_DIR = path.join(DATA_DIR, 'sessions');
-const UPLOADS_DIR = path.join(__dirname, '../uploads');
-const WORKSPACE_DIR = path.join(__dirname, '../../sessions');
+const UPLOADS_DIR = path.join(HOME_DIR, '.my-openclaw', 'uploads');
+const WORKSPACE_DIR = path.join(HOME_DIR, '.my-openclaw', 'workspace');
 
 module.exports = {
     DATA_DIR,

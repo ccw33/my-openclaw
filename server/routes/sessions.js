@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const agentsService = require('../services/agents');
 const logger = require('../services/logger');
+const paths = require('../config/paths');
 
 const router = express.Router();
 
@@ -19,12 +20,12 @@ router.use(requireAuth);
 
 // Get user sessions directory
 function getUserSessionsDir(userId) {
-    return path.join(__dirname, '../data/sessions', userId);
+    return path.join(paths.SESSIONS_DIR, userId);
 }
 
 // Get user project directory base
 function getUserProjectDir(userId) {
-    return path.join(__dirname, '../../sessions', userId);
+    return path.join(paths.WORKSPACE_DIR, userId);
 }
 
 // Get session project directory path

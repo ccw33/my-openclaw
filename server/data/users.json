@@ -1,20 +1,14 @@
 [
   {
-    "id": "05936cc0-4c6b-4b38-9323-09409e81d288",
-    "username": "user4",
-    "password": "$2a$10$W5TDdombQ/wJKtOPsm4o/up5LqIZE9o9k/hHWKSDG6iXB0TbUGoDC",
-    "createdAt": "2026-02-19T13:55:12.094Z"
+    "id": "5f3a2801-d492-4056-ad4b-563d130f4c06",
+    "username": "multiusers",
+    "password": "$2a$10$SfuyCGzzktZ.5gI5uudwl.C4DUNLZaqdr5KAyRT1DnbQcKW7XJPjm",
+    "createdAt": "2026-02-25T16:46:38.313Z"
   },
   {
-    "id": "fa71a8f9-7a6f-4f06-a2e1-8e414f1572ef",
+    "id": "9c1b6728-4f0d-43c2-9900-151923250dc4",
     "username": "test",
-    "password": "$2a$10$vDG9xNNmwtR1sOmX2Gyv9u6EDdOmLSMsuJzhDBMEpiiYveI28CMga",
-    "createdAt": "2026-02-19T14:29:22.169Z"
-  },
-  {
-    "id": "c24d11f8-1e18-48ad-80e0-eec31992d187",
-    "username": "ccw",
-    "password": "$2a$10$CiWkOM8zBNJZrvfUxJYUNOkqobvENHvF/OxTrqIaB1Cc2.UJLHKkO",
-    "createdAt": "2026-02-25T09:12:57.374Z"
+    "password": "$2a$10$l.qZj9tXSeWygkBoiZTw.e3Xfg2ncE7bzlasd3njONqMiufTl.4eC",
+    "createdAt": "2026-03-08T03:11:49.098Z"
   }
 ]

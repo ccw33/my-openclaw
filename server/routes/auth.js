@@ -3,9 +3,11 @@ const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
+const logger = require('../services/logger');
+const paths = require('../config/paths');
 
 const router = express.Router();
-const usersFile = path.join(__dirname, '../data/users.json');
+const usersFile = path.join(paths.DATA_DIR, 'users.json');
 
 // Ensure users file exists
 if (!fs.existsSync(usersFile)) {
@@ -48,7 +50,7 @@ router.post('/register', async (req, res) => {
         saveUsers(users);
 
         // Create user session directory
-        const sessionDir = path.join(__dirname, '../data/sessions', user.id);
+        const sessionDir = paths.SESSIONS_DIR;
         if (!fs.existsSync(sessionDir)) {
             fs.mkdirSync(sessionDir, { recursive: true });
         }

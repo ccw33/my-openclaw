@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
+const paths = require('../config/paths');
 
-const DATA_FILE = path.join(__dirname, '../data/agents.json');
+const DATA_FILE = path.join(paths.DATA_DIR, 'agents.json');
 
 function loadAgents() {
     try {
