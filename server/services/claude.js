@@ -191,7 +191,8 @@ class ClaudeService {
         const prompt = this.buildPrompt(userMessage, [], attachments);
         const sessionDir = paths.getSessionDir(userId, sessionId);
         const cwd = projectDir || sessionDir;
-        const cmdArgs = this._getCommandArgs(true);
+        // Don't use --continue in streaming mode (not supported)
+        const cmdArgs = this._getCommandArgs(false);
 
         // Log Claude request
         const logInfo = this._buildLogString(cmdArgs, cwd, prompt, attachments);
