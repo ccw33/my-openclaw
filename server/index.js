@@ -23,27 +23,35 @@ app.use((req, res, next) => {
     const startTime = Date.now();
     const userId = req.session?.userId || 'anonymous';
 
+    // Skip logging for static resources (css, js, images, favicon)
+    const isStaticResource = /\.(css|js|ico|png|jpg|jpeg|gif|svg|woff|woff2|ttf|eot)$/i.test(req.path);
+    const shouldLog = !isStaticResource || res.statusCode >= 400;
+
     // Log request
-    logger.info('http_request', `${req.method} ${req.path}`, {
-        requestId,
-        userId,
-        method: req.method,
-        url: req.url,
-        query: Object.keys(req.query).length ? req.query : undefined
-    });
+    if (shouldLog) {
+        logger.info('http_request', `${req.method} ${req.path}`, {
+            requestId,
+            userId,
+            method: req.method,
+            url: req.url,
+            query: Object.keys(req.query).length ? req.query : undefined
+        });
+    }
 
     // Log response on finish
     const originalEnd = res.end;
     res.end = function(chunk, encoding) {
         const duration = Date.now() - startTime;
-        logger.info('http_response', `${req.method} ${req.path} - ${res.statusCode}`, {
-            requestId,
-            userId,
-            method: req.method,
-            url: req.url,
-            statusCode: res.statusCode,
-            duration
-        });
+        if (shouldLog) {
+            logger.info('http_response', `${req.method} ${req.path} - ${res.statusCode}`, {
+                requestId,
+                userId,
+                method: req.method,
+                url: req.url,
+                statusCode: res.statusCode,
+                duration
+            });
+        }
         originalEnd.call(this, chunk, encoding);
     };
 
