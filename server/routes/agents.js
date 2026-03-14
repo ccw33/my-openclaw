@@ -76,12 +76,16 @@ description: ${agent.capabilities}
 
 # 调用 ${agent.name} Agent
 
-当用户需要${agent.capabilities}时，使用以下命令调用：
+当用户的问题涉及${agent.capabilities}时，AI 应自主判断如何调用此 agent，并根据上下文构建合适的 prompt。
+
+调用方式：
 
 \`\`\`bash
 cd ~/.my-openclaw/workspace/${userId}/${agent.sessionId}
-echo "用户问题：$ARGUMENTS" | claude --print --dangerously-skip-permissions --continue
+echo "<AI根据用户需求构建的prompt>" | claude --print --dangerously-skip-permissions --continue
 \`\`\`
+
+例如：如果用户说"帮我看看有什么股票可以投资"，AI 应该构建类似"分析当前A股市场的投资机会，推荐有潜力的股票"的 prompt。
 
 调用完成后，必须记录到 agent-calls.jsonl：
 
