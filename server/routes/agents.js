@@ -26,6 +26,130 @@ function getUserProjectDir(userId) {
     return path.join(paths.WORKSPACE_DIR, userId);
 }
 
+// Get user .claude/skills directory
+function getUserSkillsDir(userId) {
+    return path.join(getUserProjectDir(userId), '.claude', 'skills');
+}
+
+// Update workspace/{userId}/.claude/skills/ with agent skills
+function updateUserAgentSkills(userId) {
+    const skillsDir = getUserSkillsDir(userId);
+    const userDir = getUserProjectDir(userId);
+
+    // Ensure skills directory exists
+    if (!fs.existsSync(skillsDir)) {
+        fs.mkdirSync(skillsDir, { recursive: true });
+    }
+
+    // Get all agents for this user
+    const agents = agentsService.getUserAgents(userId);
+
+    // Get existing skill directories
+    const existingSkills = fs.existsSync(skillsDir)
+        ? fs.readdirSync(skillsDir).filter(f => fs.statSync(path.join(skillsDir, f)).isDirectory())
+        : [];
+
+    // Remove skills for agents that no longer exist
+    const agentNames = agents.map(a => a.name);
+    for (const skill of existingSkills) {
+        if (!agentNames.includes(skill)) {
+            fs.rmSync(path.join(skillsDir, skill), { recursive: true, force: true });
+            console.log('[Agents] Removed skill:', skill);
+        }
+    }
+
+    // Create/update skills for each agent
+    for (const agent of agents) {
+        const skillDir = path.join(skillsDir, agent.name);
+        const skillMdPath = path.join(skillDir, 'SKILL.md');
+
+        // Create skill directory
+        if (!fs.existsSync(skillDir)) {
+            fs.mkdirSync(skillDir, { recursive: true });
+        }
+
+        // Generate skill content
+        const skillContent = `---
+name: ${agent.name}
+description: ${agent.capabilities}
+---
+
+# 调用 ${agent.name} Agent
+
+当用户需要${agent.capabilities}时，使用以下命令调用：
+
+\`\`\`bash
+cd ~/.my-openclaw/workspace/${userId}/${agent.sessionId}
+echo "用户问题：$ARGUMENTS" | claude --print --dangerously-skip-permissions --continue
+\`\`\`
+
+调用完成后，必须记录到 agent-calls.jsonl：
+
+\`\`\`bash
+echo '{"caller_session":"\${CLAUDE_SESSION_ID}","agent_session":"${agent.sessionId}","agent_name":"${agent.name}","timestamp":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}' >> ~/.my-openclaw/workspace/${userId}/agent-calls.jsonl
+\`\`\`
+
+将结果返回给用户。
+`;
+
+        fs.writeFileSync(skillMdPath, skillContent);
+        console.log('[Agents] Created/updated skill:', agent.name);
+    }
+
+    console.log('[Agents] Updated user skills:', { userId, agentsCount: agents.length });
+}
+
+// Update workspace/{userId}/agents.json and CLAUDE.md
+function updateUserAgentFiles(userId) {
+    const userDir = getUserProjectDir(userId);
+    const agentsJsonPath = path.join(userDir, 'agents.json');
+    const claudeMdPath = path.join(userDir, 'CLAUDE.md');
+    const claudeDir = path.join(userDir, '.claude');
+    const settingsPath = path.join(claudeDir, 'settings.json');
+
+    // Ensure directory exists
+    if (!fs.existsSync(userDir)) {
+        fs.mkdirSync(userDir, { recursive: true });
+    }
+    if (!fs.existsSync(claudeDir)) {
+        fs.mkdirSync(claudeDir, { recursive: true });
+    }
+
+    // Get all agents for this user
+    const agents = agentsService.getUserAgents(userId);
+
+    // Write agents.json
+    const agentsData = {
+        agents: agents.map(a => ({
+            name: a.name,
+            sessionId: a.sessionId,
+            path: path.join('sessions', a.userId, a.sessionId),
+            capabilities: a.capabilities
+        }))
+    };
+    fs.writeFileSync(agentsJsonPath, JSON.stringify(agentsData, null, 2));
+
+    // Write CLAUDE.md - embed agents directly instead of using @import
+    const agentsList = agents.map(a => `## ${a.name}
+- sessionId: ${a.sessionId}
+- 路径: ${path.join('sessions', a.userId, a.sessionId)}
+- 能力: ${a.capabilities}`).join('\n\n');
+
+    // Get workspace base path for constructing relative paths
+    const workspaceBase = paths.WORKSPACE_DIR;
+
+    const claudeMdContent = `# My Project
+
+`;
+    fs.writeFileSync(claudeMdPath, claudeMdContent);
+
+    // Write .claude/settings.json
+    const settingsContent = {};
+    fs.writeFileSync(settingsPath, JSON.stringify(settingsContent, null, 2));
+
+    console.log('[Agents] Updated user agent files:', { userId, agentsCount: agents.length });
+}
+
 // Get all agents for current user
 router.get('/', (req, res) => {
     try {
@@ -89,8 +213,11 @@ router.post('/', async (req, res) => {
         // Save agent
         agentsService.addAgent(agent);
 
-        // Update all session CLAUDE.md files
-        await updateAllSessionCLAUDE_md(userId);
+        // Update workspace/{userId}/agents.json and CLAUDE.md
+        updateUserAgentFiles(userId);
+
+        // Update workspace/{userId}/.claude/skills/
+        updateUserAgentSkills(userId);
 
         res.json(agent);
     } catch (err) {
@@ -114,8 +241,11 @@ router.delete('/by-session/:sessionId', async (req, res) => {
 
         agentsService.removeAgent(agent.id, userId);
 
-        // Update all session CLAUDE.md files
-        await updateAllSessionCLAUDE_md(userId);
+        // Update workspace/{userId}/agents.json and CLAUDE.md
+        updateUserAgentFiles(userId);
+
+        // Update workspace/{userId}/.claude/skills/
+        updateUserAgentSkills(userId);
 
         res.json({ success: true });
     } catch (err) {
@@ -123,60 +253,5 @@ router.delete('/by-session/:sessionId', async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
-
-// Update all session CLAUDE.md files
-async function updateAllSessionCLAUDE_md(userId) {
-    const sessionsDir = getUserSessionsDir(userId);
-    const projectDir = getUserProjectDir(userId);
-    const agents = agentsService.getUserAgents(userId);
-
-    // Generate agents list
-    const agentsList = agents.map(a => `## ${a.name}
-- sessionId: ${a.sessionId}
-- 路径: ${a.sessionDir}
-- 能力: ${a.capabilities}`).join('\n\n');
-
-    // Generate CLAUDE.md content
-    const claudeMdTemplate = (mainSessionId) => `# 主 Session ID
-【主 Session ID】: ${mainSessionId}
-
-# Available Agents
-
-你可以通过以下agent来完成特定任务：
-
-${agentsList || ''}
-
-# 调用约定
-
-当需要调用子 agent 时：
-1. 从上方【主 Session ID】获取主 session 的 ID
-2. 在主 session 的日志文件 \`../${mainSessionId}/agent-calls.json\` 中记录调用
-3. 格式（使用 echo 追加 JSON 行）：
-   - 调用前：echo '{"action":"call_start","callerId":"当前sessionId","targetAgent":"名称","targetSessionId":"目标sessionId","context":"调用上下文","timestamp":"ISO时间"}' >> ../{主SessionId}/agent-calls.json
-   - 调用完成后：echo '{"action":"call_end","status":"completed","result":"结果摘要"}' >> ../{主SessionId}/agent-calls.json
-`;
-
-    // Update each session directory
-    if (fs.existsSync(sessionsDir)) {
-        const files = fs.readdirSync(sessionsDir).filter(f => f.endsWith('.json'));
-        for (const file of files) {
-            const sessionId = file.replace('.json', '');
-            const sessionProjectDir = path.join(projectDir, sessionId);
-            const claudeMdPath = path.join(sessionProjectDir, 'CLAUDE.md');
-            const agentCallsPath = path.join(sessionProjectDir, 'agent-calls.json');
-
-            if (fs.existsSync(sessionProjectDir)) {
-                fs.writeFileSync(claudeMdPath, claudeMdTemplate(sessionId));
-                // Ensure agent-calls.json exists
-                if (!fs.existsSync(agentCallsPath)) {
-                    fs.writeFileSync(agentCallsPath, JSON.stringify({
-                        mainSessionId: sessionId,
-                        calls: []
-                    }, null, 2));
-                }
-            }
-        }
-    }
-}
 
 module.exports = router;
