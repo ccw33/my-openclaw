@@ -139,15 +139,6 @@ ${agentsList || ''}
 - claude-YYYY-MM-DD.log - Claude Code 输出日志
 `;
 
-    fs.writeFileSync(path.join(projectDir, 'CLAUDE.md'), claudeMdContent);
-
-    // Create empty agent-calls.json
-    const agentCallsContent = JSON.stringify({
-        mainSessionId: sessionId,
-        calls: []
-    }, null, 2);
-    fs.writeFileSync(path.join(projectDir, 'agent-calls.json'), agentCallsContent);
-
     const session = {
         id: sessionId,
         title: 'New Chat',
