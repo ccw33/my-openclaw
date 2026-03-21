@@ -90,7 +90,7 @@ echo "<根据用户需求构建的prompt>" | claude --print --dangerously-skip-p
 调用完成后，必须记录到 agent-calls.jsonl：
 
 \`\`\`bash
-echo '{"caller_session":"\${CLAUDE_SESSION_ID}","agent_session":"${agent.sessionId}","agent_name":"${agent.name}","timestamp":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}' >> ~/.my-openclaw/workspace/${userId}/agent-calls.jsonl
+echo '{"caller_session":"\${CLAUDE_SESSION_ID}","agent_session":"${agent.sessionId}","agent_name":"${agent.name}","timestamp":"'$(date +%Y-%m-%dT%H:%M:%SZ%z)'"}' >> ~/.my-openclaw/workspace/${userId}/agent-calls.jsonl
 \`\`\`
 
 将结果返回给用户。
@@ -133,17 +133,31 @@ function updateUserAgentFiles(userId) {
     };
     fs.writeFileSync(agentsJsonPath, JSON.stringify(agentsData, null, 2));
 
-    // Write CLAUDE.md - embed agents directly instead of using @import
-    const agentsList = agents.map(a => `## ${a.name}
-- sessionId: ${a.sessionId}
-- 路径: ${path.join('sessions', a.userId, a.sessionId)}
-- 能力: ${a.capabilities}`).join('\n\n');
+    // Write CLAUDE.md with agents info and call conventions
+    const claudeMdContent = `# Available Agents
 
-    // Get workspace base path for constructing relative paths
-    const workspaceBase = paths.WORKSPACE_DIR;
+@agents.json
 
-    const claudeMdContent = `# My Project
+# 调用约定
 
+当需要调用子 agent 时，使用以下方式记录调用日志：
+
+1. 调用记录文件：\~/.my-openclaw/workspace/<user-id>/agent-calls.jsonl
+2. 格式（使用 echo 追加 JSON 行）：
+   - 调用前：
+     \`\`\`bash
+     echo '{"action":"call_start","caller_session":"<caller-session-id>","agent_session":"<agent-session-id>","agent_name":"<agent-name>","context":"<调用上下文>","timestamp":"'$(date +%Y-%m-%dT%H:%M:%SZ%z)'"}' >> ~/.my-openclaw/workspace/<user-id>/agent-calls.jsonl
+     \`\`\`
+   - 调用完成后：
+     \`\`\`bash
+     echo '{"action":"call_end","caller_session":"<caller-session-id>","agent_session":"<agent-session-id>","agent_name":"<agent-name>","status":"completed","result":"<结果摘要>","timestamp":"'$(date +%Y-%m-%dT%H:%M:%SZ%z)'"}' >> ~/.my-openclaw/workspace/<user-id>/agent-calls.jsonl
+     \`\`\`
+
+说明：
+- <user-id>: 你的用户 ID
+- <caller-session-id>: 当前主会话的 session ID
+- <agent-session-id>: 要调用的 agent 的 session ID（从 agents.json 中获取）
+- <agent-name>: 要调用的 agent 名称（从 agents.json 中获取）
 `;
     fs.writeFileSync(claudeMdPath, claudeMdContent);
 

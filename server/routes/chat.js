@@ -133,6 +133,11 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
     const requestId = uuidv4();
     const timer = logger.timer();
 
+    // Set SSE headers
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
     try {
         const { sessionId, message } = req.body;
         const userId = req.session.userId;
@@ -145,15 +150,12 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
 
         if (!message || !sessionId) {
             logger.error(sessionDir, new Error('Missing message or sessionId'), { sessionId: !!sessionId, hasMessage: !!message }, requestId);
-            return res.status(400).json({ error: 'Message and session ID required' });
+            res.write(`data: ${JSON.stringify({ type: 'error', error: 'Message and session ID required' })}\n\n`);
+            res.end();
+            return;
         }
 
         timer.stage('validate');
-
-        // Set headers for SSE
-        res.setHeader('Content-Type', 'text/event-stream');
-        res.setHeader('Cache-Control', 'no-cache');
-        res.setHeader('Connection', 'keep-alive');
 
         // Load session using service
         const session = sessionService.loadSession(userId, sessionId);
@@ -163,16 +165,13 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
         const userMsg = sessionService.buildUserMessage(message, files);
         session.messages.push(userMsg);
 
-        // Send user message confirmation
-        res.write(`data: ${JSON.stringify({ type: 'user', message: userMsg })}\n\n`);
-
         // Get project directory using paths config
         const projectDir = paths.getWorkspacePath(userId, session.projectDir);
 
         // Verify project directory exists
         if (projectDir && !fs.existsSync(projectDir)) {
             logger.error(sessionDir, new Error('Project directory not found'), { projectDir }, requestId);
-            res.write(`data: ${JSON.stringify({ error: '项目目录不存在' })}\n\n`);
+            res.write(`data: ${JSON.stringify({ type: 'error', error: '项目目录不存在' })}\n\n`);
             res.end();
             return;
         }
@@ -232,9 +231,9 @@ router.post('/stream', upload.array('attachments', 5), async (req, res) => {
             res.end();
         });
 
-        stream.on('error', (error) => {
-            logger.error(sessionDir, error, { type: 'stream_error' }, requestId);
-            res.write(`data: ${JSON.stringify({ type: 'error', error: error.message })}\n\n`);
+        stream.on('error', (err) => {
+            logger.error(sessionDir, err, { endpoint: '/api/chat/stream' }, requestId);
+            res.write(`data: ${JSON.stringify({ type: 'error', error: err.message })}\n\n`);
             res.end();
         });
 

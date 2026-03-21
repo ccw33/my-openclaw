@@ -86,6 +86,22 @@ class ClaudeService {
         };
     }
 
+    // Get clean environment (filter out Claude Code related variables to avoid nested CLI issues)
+    _getCleanEnv() {
+        const cleanEnv = {};
+        for (const [key, value] of Object.entries(process.env)) {
+            // Filter out all Claude Code related environment variables
+            if (!key.startsWith('CLAUDE_') &&
+                key !== 'CLAUDE_SESSION_ID' &&
+                !key.startsWith('CLAUDECODE') &&
+                key !== 'CLAUDE_CODE_ENTRYPOINT' &&
+                key !== 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC') {
+                cleanEnv[key] = value;
+            }
+        }
+        return cleanEnv;
+    }
+
     // Unified spawn handler
     _spawnClaude(cmdArgs, prompt, cwd, options = {}) {
         const {
@@ -100,7 +116,7 @@ class ClaudeService {
 
             const child = spawn(this.claudePath, cmdArgs, {
                 cwd: cwd,
-                env: { ...process.env }
+                env: this._getCleanEnv()
             });
 
             child.stdin.write(prompt);
@@ -233,7 +249,7 @@ class ClaudeService {
 
         const child = spawn(this.claudePath, cmdArgs, {
             cwd: cwd,
-            env: { ...process.env }
+            env: this._getCleanEnv()
         });
 
         console.log('[Claude] Starting stream...');

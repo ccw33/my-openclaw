@@ -89,7 +89,7 @@ const API = {
     },
 
     // Stream chat (SSE)
-    streamMessage(sessionId, message, attachments = []) {
+    async streamMessage(sessionId, message, attachments = [], onChunk, onDone, onError) {
         const formData = new FormData();
         formData.append('sessionId', sessionId);
         formData.append('message', message);
@@ -98,10 +98,48 @@ const API = {
             formData.append('attachments', file);
         });
 
-        return fetch(`${this.baseUrl}/chat/stream`, {
+        const response = await fetch(`${this.baseUrl}/chat/stream`, {
             method: 'POST',
             body: formData
         });
+
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({ error: 'Request failed' }));
+            onError(error.error || 'Request failed');
+            return;
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+
+            // Parse SSE events
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+                if (line.startsWith('data: ')) {
+                    try {
+                        const data = JSON.parse(line.slice(6));
+                        if (data.type === 'chunk') {
+                            onChunk(data.content);
+                        } else if (data.type === 'done') {
+                            onDone(data.message, data.agentCalls);
+                        } else if (data.type === 'error') {
+                            onError(data.error);
+                        }
+                    } catch (e) {
+                        console.error('SSE parse error:', e);
+                    }
+                }
+            }
+        }
     },
 
     // Agents

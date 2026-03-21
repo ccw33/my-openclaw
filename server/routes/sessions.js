@@ -79,66 +79,6 @@ router.post('/', (req, res) => {
         fs.mkdirSync(projectDir, { recursive: true });
     }
 
-    // Generate initial CLAUDE.md with available agents
-    const agents = agentsService.getUserAgents(userId);
-    const agentsList = agents.map(a => `## ${a.name}
-- sessionId: ${a.sessionId}
-- 路径: ${a.sessionDir}
-- 能力: ${a.capabilities}`).join('\n\n');
-
-    const claudeMdContent = `# 主 Session ID
-【主 Session ID】: ${sessionId}
-
-# Available Agents
-
-你可以通过以下agent来完成特定任务：
-
-${agentsList || ''}
-
-# 调用约定
-
-当需要调用子 agent 时：
-1. 从上方【主 Session ID】获取主 session 的 ID
-2. 使用 curl 调用 API 记录调用日志：
-   - 调用前：
-     \`\`\`bash
-     curl -X POST http://localhost:3000/api/sessions/{主SessionId}/agent-calls \
-       -H "Content-Type: application/json" \
-       -d '{"action":"call_start","callerId":"{主SessionId}","targetAgent":"Agent名称","targetSessionId":"目标sessionId","context":"调用上下文"}'
-     \`\`\`
-   - 调用完成后：
-     \`\`\`bash
-     curl -X POST http://localhost:3000/api/sessions/{主SessionId}/agent-calls \
-       -H "Content-Type: application/json" \
-       -d '{"action":"call_end","callerId":"{主SessionId}","targetAgent":"Agent名称","targetSessionId":"目标sessionId","status":"completed","result":"结果摘要"}'
-     \`\`\`
-
-示例（在主 session 目录执行）：
-  # 调用股票专家 agent
-  curl -X POST http://localhost:3000/api/sessions/aaa-bbb-ccc/agent-calls \
-    -H "Content-Type: application/json" \
-    -d '{"action":"call_start","callerId":"aaa-bbb-ccc","targetAgent":"股票专家","targetSessionId":"xxx-yyy-zzz","context":"分析股票"}'
-
-  # 调用完成后记录结果
-  curl -X POST http://localhost:3000/api/sessions/aaa-bbb-ccc/agent-calls \
-    -H "Content-Type: application/json" \
-    -d '{"action":"call_end","callerId":"aaa-bbb-ccc","targetAgent":"股票专家","targetSessionId":"xxx-yyy-zzz","status":"completed","result":"提供了详细的股票分析报告"}'
-
-# 问题排查
-
-当用户遇到问题需要排查时（如用户说"帮我看看为什么出错了"、"帮我排查问题"等），请使用 problem-solver skill：
-
-1. 读取当前 session 目录下的日志文件（logs/目录下）
-2. 分析错误原因
-3. 提出修复方案并询问用户是否同意
-4. 用户同意后执行修复并重启服务
-
-日志文件位于当前目录的 logs/ 子目录下：
-- error-YYYY-MM-DD.log - 错误日志
-- api-YYYY-MM-DD.log - API 请求/响应日志
-- claude-YYYY-MM-DD.log - Claude Code 输出日志
-`;
-
     const session = {
         id: sessionId,
         title: 'New Chat',
@@ -234,21 +174,37 @@ router.put('/:id', (req, res) => {
     res.json(session);
 });
 
-// Get agent calls for a session
+// Get agent calls for a session (reads from workspace/{userId}/agent-calls.jsonl)
 router.get('/:id/agent-calls', (req, res) => {
     const userId = req.session.userId;
     const sessionId = req.params.id;
 
-    const projectDir = getSessionProjectDir(userId, sessionId);
-    const agentCallsPath = path.join(projectDir, 'agent-calls.json');
+    // Read from workspace/{userId}/agent-calls.jsonl
+    const userProjectDir = getUserProjectDir(userId);
+    const agentCallsPath = path.join(userProjectDir, 'agent-calls.jsonl');
 
     if (!fs.existsSync(agentCallsPath)) {
         return res.json({ mainSessionId: sessionId, calls: [] });
     }
 
     try {
-        const agentCalls = JSON.parse(fs.readFileSync(agentCallsPath, 'utf-8'));
-        res.json(agentCalls);
+        const content = fs.readFileSync(agentCallsPath, 'utf-8');
+        const lines = content.trim().split('\n').filter(line => line.trim());
+        const calls = lines.map(line => {
+            try {
+                return JSON.parse(line);
+            } catch (e) {
+                console.error('[Sessions] Error parsing agent call line:', e);
+                return null;
+            }
+        }).filter(c => c !== null);
+
+        // Filter calls for this session
+        const filteredCalls = calls.filter(call =>
+            call.caller_session === sessionId || call.agent_session === sessionId
+        );
+
+        res.json({ mainSessionId: sessionId, calls: filteredCalls });
     } catch (err) {
         console.error('[Sessions] Error reading agent calls:', err);
         res.json({ mainSessionId: sessionId, calls: [] });
